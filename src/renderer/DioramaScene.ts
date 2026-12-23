@@ -1,10 +1,13 @@
-/** The 4-layer Golden Diorama: ground, world, atmosphere, grading. */
+/** The 4-layer diorama: ground, world, atmosphere, grading. Reads the game, never rules it. */
 import { Application, Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { assetManifest } from '../data';
-import type { SpriteSlot } from '../data/types';
+import type { StructureType } from '../data/types';
+import { covers, LOT, TILE_HEIGHT, toGrid, toWorld, typeOf } from '../engine/grid';
+import type { GameStore } from '../engine/store';
+import type { GridPoint, Walker } from '../engine/types';
 import type { SkeletalRig } from '../rigs/SkeletalRig';
-import { loadIndex, loadRig, loadSprite, type LoadedSprite } from './assetLoader';
-import { eaveY, tentArt, wagonArt, TENT_HALF, TENT_PEAK_Y } from './fallbackArt';
+import { loadImage, loadIndex, loadRig, type LoadedSprite } from './assetLoader';
+import * as fallback from './fallbackArt';
 import { lightingAt, withFire } from './lighting';
 import { Emitter } from './particles';
 import { PALETTE, rgba } from './palette';
@@ -18,10 +21,28 @@ export interface SceneControls {
   fire: boolean;
 }
 
-type Animator = (seconds: number) => void;
+interface Building {
+  type: string;
+  holder: Container;
+  sprite: Sprite;
+  shadow: Sprite;
+  glows: { sprite: Sprite; phase: number; size: number }[];
+  /** World position of the footprint centre. */
+  x: number;
+  y: number;
+  /** Drawn height in diorama units. */
+  height: number;
+}
 
-/** Horizon line, in diorama units. */
+interface Figure {
+  node: Container;
+  shadow: Sprite;
+}
+
 const HORIZON = textures.GROUND.y;
+const GUEST_HEIGHT = 56;
+/** Height of a crew member's 430px figure, in diorama units. */
+const CREW_HEIGHT = 76;
 
 export class DioramaScene {
   private readonly sky = new Container();
@@ -29,20 +50,19 @@ export class DioramaScene {
   private readonly world = new Container();
   private readonly atmosphere = new Container();
   private readonly grading = new Container();
-
-  // Containers that share the camera transform.
   private readonly groundCamera = new Container();
   private readonly worldCamera = new Container();
   private readonly airCamera = new Container();
 
+  private readonly markers = new Graphics();
   private readonly shadows = new Container();
   private readonly actors = new Container();
+  private readonly lights = new Container();
   private readonly isoGrid = new Graphics();
   private readonly skies: Sprite[];
   private readonly treeline = new Graphics();
   private readonly stars = new Graphics();
-  private readonly lampGlows: { sprite: Sprite; phase: number; size: number }[] = [];
-  private readonly beams: { sprite: Sprite; lean: number; phase: number }[] = [];
+  private readonly beams: { sprite: Sprite; lean: number; phase: number; side: number }[] = [];
   private readonly fireGlow: Sprite;
   private readonly wash: Sprite;
   private readonly flatWash: Sprite;
@@ -51,14 +71,27 @@ export class DioramaScene {
   private readonly motes: Emitter;
   private readonly smoke: Emitter;
   private readonly embers: Emitter;
-  private readonly animators: Animator[] = [];
 
+  private readonly amber = textures.glow(PALETTE.amber);
+  private readonly shade = textures.glow(PALETTE.ink);
+  private readonly art = new Map<string, LoadedSprite>();
+  private readonly stand = new Map<string, fallback.FallbackArt>();
+  private readonly buildings = new Map<number, Building>();
+  private readonly guests = new Map<number, Figure>();
+  private readonly crew = new Map<string, Figure & { rig: SkeletalRig }>();
+  private readonly crowd = fallback.crowdArt();
+  private readonly ghost = new Sprite();
+  private smokeSources: { x: number; y: number }[] = [];
+  private fireAt = { x: 0, y: 100 };
+
+  private ready = false;
   private seconds = 0;
   private shownTime: number;
   private fireLevel = 0;
 
   constructor(
     private readonly app: Application,
+    private readonly game: GameStore,
     private controls: SceneControls,
   ) {
     this.shownTime = controls.time;
@@ -70,38 +103,33 @@ export class DioramaScene {
       [[0, '#111C2C'], [1, '#2C4560']],
     ].map((stops) => new Sprite(textures.verticalGradient(stops as [number, string][])));
     this.sky.addChild(...this.skies);
-    const dirt = new Sprite(textures.dirtGround());
-    dirt.position.set(textures.GROUND.x, textures.GROUND.y);
     this.drawGrid();
     this.drawBackdrop();
-    this.groundCamera.addChild(this.stars, this.treeline, dirt, this.isoGrid);
+    this.groundCamera.addChild(this.stars, this.treeline, this.isoGrid, this.markers);
     this.ground.addChild(this.sky, this.groundCamera);
 
     // Layer 2: world
     this.actors.sortableChildren = true;
-    this.worldCamera.addChild(this.shadows, this.actors);
+    this.ghost.visible = false;
+    this.worldCamera.addChild(this.shadows, this.actors, this.ghost);
     this.world.addChild(this.worldCamera);
 
     // Layer 3: atmosphere
-    const amber = textures.glow(PALETTE.amber);
     const arc = textures.beam(PALETTE.arc);
     const dot = textures.glow(PALETTE.newsprint);
-    for (const [i, x] of [-330, 330].entries()) {
+    for (const [i, side] of [-1, 1].entries()) {
       const sprite = new Sprite(arc);
       sprite.anchor.set(0.5, 0);
-      sprite.position.set(x, -40);
       sprite.scale.set(1.1, 1.3);
       sprite.blendMode = 'add';
-      this.beams.push({ sprite, lean: x < 0 ? 0.3 : -0.3, phase: i * 2.4 });
+      this.beams.push({ sprite, lean: -side * 0.3, phase: i * 2.4, side });
       this.airCamera.addChild(sprite);
     }
-    this.fireGlow = this.addGlow(textures.glow(PALETTE.vermilion), 0, -170, 720);
-    for (const [x, y, size] of [[-118, 0, 190], [118, 6, 190], [318, 52, 120], [-235, 105, 230]] as const) {
-      this.lampGlows.push({ sprite: this.addGlow(amber, x, y, size), phase: x * 0.07, size });
-    }
+    this.fireGlow = this.glowSprite(textures.glow(PALETTE.vermilion), 720);
+    this.airCamera.addChild(this.fireGlow, this.lights);
     this.motes = this.createMotes(dot);
     this.smoke = this.createSmoke(dot);
-    this.embers = this.createEmbers(amber);
+    this.embers = this.createEmbers(this.amber);
     this.airCamera.addChild(this.smoke, this.motes, this.embers);
     this.atmosphere.addChild(this.airCamera);
 
@@ -118,6 +146,7 @@ export class DioramaScene {
     this.layout();
     app.renderer.on('resize', this.layout);
     app.ticker.add(this.tick);
+    game.cellAt = this.cellAt;
   }
 
   setControls(controls: SceneControls): void {
@@ -127,144 +156,279 @@ export class DioramaScene {
   destroy(): void {
     this.app.renderer.off('resize', this.layout);
     this.app.ticker.remove(this.tick);
+    this.game.cellAt = () => null;
   }
 
-  /** Fills each slot with uploaded art, or fallback art where the manifest allows it. */
   async loadAssets(): Promise<void> {
     const index = await loadIndex();
-    const { textures: paths, slots, rigs } = assetManifest;
+    await Promise.all(Object.keys(assetManifest.images).map(async (key) => {
+      const loaded = await loadImage(index, key);
+      if (loaded) this.art.set(key, loaded);
+    }));
 
-    const [dirt, paper] = await Promise.all([loadSprite(index, paths.ground), loadSprite(index, paths.paperGrain)]);
-    if (dirt?.frames[0]) {
-      const tiled = new TilingSprite({ texture: dirt.frames[0], width: textures.GROUND.width, height: textures.GROUND.height });
-      tiled.position.set(textures.GROUND.x, textures.GROUND.y);
-      this.groundCamera.addChildAt(tiled, this.groundCamera.getChildIndex(this.isoGrid));
-    }
-    if (paper?.frames[0]) this.grain.texture = paper.frames[0];
-
-    await Promise.all([
-      ...slots.map((slot) => this.fillSlot(index, slot)),
-      ...rigs.map(async (slot) => {
-        const rig = await loadRig(index, slot.id);
-        if (rig) this.placeRig(rig, slot.x, slot.y, slot.height, slot.animation);
-      }),
-    ]);
-    this.addLampPosts(await loadSprite(index, 'sprites/lamp_post.png'));
-  }
-
-  private placeRig(rig: SkeletalRig, x: number, y: number, height: number, animation: string): void {
-    rig.animation = animation;
-    rig.position.set(x, y);
-    rig.scale.set(height / rig.canvasSize);
-    rig.zIndex = y;
-    this.addShadow(x, y, height * 0.45);
-    this.actors.addChild(rig);
-    this.animators.push((seconds) => rig.tick(seconds));
-  }
-
-  private async fillSlot(index: Set<string>, slot: SpriteSlot): Promise<void> {
-    const loaded = await loadSprite(index, slot.path);
-    const fallback = loaded ? null : slot.fallback === 'tent' ? tentArt() : slot.fallback === 'wagon' ? wagonArt() : null;
-    const first = loaded?.frames[0] ?? fallback?.texture;
-    if (!first) return;
-
-    const holder = new Container();
-    holder.position.set(slot.x, slot.y);
-    holder.zIndex = slot.y;
-    const sprite = new Sprite(first);
-    if (fallback) {
-      sprite.anchor.set(fallback.anchorX, fallback.anchorY);
-      sprite.scale.set(slot.height / fallback.height);
+    const tile = this.art.get('ground')?.frames[0];
+    if (tile) {
+      const dirt = new TilingSprite({ texture: tile, width: textures.GROUND.width, height: textures.GROUND.height });
+      dirt.position.set(textures.GROUND.x, textures.GROUND.y);
+      dirt.tileScale.set(0.7);
+      const ruts = new Sprite(textures.dirtGround(false));
+      ruts.position.copyFrom(dirt.position);
+      this.groundCamera.addChildAt(dirt, this.groundCamera.getChildIndex(this.isoGrid));
+      this.groundCamera.addChildAt(ruts, this.groundCamera.getChildIndex(this.isoGrid));
     } else {
-      const anchor = loaded?.anchor ?? slot.anchor;
-      sprite.anchor.set(anchor[0] ?? 0.5, anchor[1] ?? 1);
-      sprite.scale.set(slot.height / first.height);
+      const dirt = new Sprite(textures.dirtGround());
+      dirt.position.set(textures.GROUND.x, textures.GROUND.y);
+      this.groundCamera.addChildAt(dirt, this.groundCamera.getChildIndex(this.isoGrid));
     }
-    holder.addChild(sprite);
-    this.addShadow(slot.x, slot.y, slot.shadow);
-    this.actors.addChild(holder);
 
-    this.animators.push((seconds) => {
-      if (slot.sway) holder.skew.x = sway(seconds, slot.sway, slot.x);
-      if (loaded && loaded.frames.length > 1) {
-        const frame = loaded.frames[Math.floor(seconds * loaded.fps) % loaded.frames.length];
-        if (frame) sprite.texture = frame;
-      }
-    });
-    if (fallback && slot.fallback === 'tent') this.addTentRigging(holder, slot.height / 330);
+    const paper = this.art.get('paper_grain')?.frames[0];
+    if (paper) {
+      this.grain.texture = paper;
+      this.grain.blendMode = 'multiply';
+      this.grain.alpha = 0.08;
+    }
+
+    await Promise.all(assetManifest.rigs.map(async (role) => {
+      const rig = await loadRig(role);
+      if (!rig) return;
+      rig.visible = false;
+      this.actors.addChild(rig);
+      this.crew.set(role, { node: rig, rig, shadow: this.shadow(28) });
+    }));
+    this.ready = true;
   }
 
-  /** Pennants and bunting that ride the fallback tent. */
-  private addTentRigging(holder: Container, scale: number): void {
-    const cloth = new Graphics();
-    cloth.scale.set(scale);
-    holder.addChild(cloth);
-    const colors = [PALETTE.vermilion, PALETTE.gold, PALETTE.teal, PALETTE.cream];
-    this.animators.push((seconds) => {
-      cloth.clear();
-      // Peak pennant, drawn as a rippling strip.
-      const top: number[] = [];
-      const bottom: number[] = [];
-      for (let i = 0; i <= 8; i++) {
-        const x = i * 9;
-        const wave = sway(seconds * 3, i * 0.9, -i * 0.7);
-        top.push(x, TENT_PEAK_Y - 34 + wave);
-        bottom.unshift(x, TENT_PEAK_Y - 12 - i * 2 + wave);
+  // ---------- input ----------
+  private readonly cellAt = (clientX: number, clientY: number): GridPoint | null => {
+    const bounds = this.app.canvas.getBoundingClientRect();
+    const scale = this.worldCamera.scale.x;
+    const { col, row } = toGrid(
+      (clientX - bounds.left - this.worldCamera.x) / scale,
+      (clientY - bounds.top - this.worldCamera.y) / scale,
+    );
+    const cell = { col: Math.floor(col), row: Math.floor(row) };
+    return cell.col >= 0 && cell.row >= 0 && cell.col < LOT && cell.row < LOT ? cell : null;
+  };
+
+  // ---------- buildings ----------
+  private standIn(type: StructureType): fallback.FallbackArt {
+    let art = this.stand.get(type.id);
+    if (!art) {
+      const makers: Record<string, () => fallback.FallbackArt> = {
+        tent: fallback.tentArt,
+        wagon: fallback.wagonArt,
+        booth: () => fallback.stallArt(PALETTE.gold, PALETTE.vermilion),
+        sideshow: () => fallback.stallArt(PALETTE.teal, PALETTE.gold),
+        concert: () => fallback.stallArt(PALETTE.prussian, PALETTE.gold),
+        menagerie: () => fallback.stallArt(PALETTE.walnut, PALETTE.teal),
+        banner: fallback.bannerArt,
+        lamp: fallback.lampArt,
+        stage: fallback.stageArt,
+      };
+      art = (makers[type.fallback] ?? fallback.bannerArt)();
+      this.stand.set(type.id, art);
+    }
+    return art;
+  }
+
+  /** Points a sprite at a type's art; returns its drawn height. */
+  private dress(sprite: Sprite, type: StructureType): number {
+    const loaded = this.art.get(type.id);
+    const stand = loaded ? null : this.standIn(type);
+    const texture = loaded?.frames[0] ?? stand!.texture;
+    sprite.texture = texture;
+    if (stand) sprite.anchor.set(stand.anchorX, stand.anchorY);
+    else sprite.anchor.set(loaded?.anchor?.[0] ?? 0.5, loaded?.anchor?.[1] ?? 1);
+    // Stand-ins carry some padding, so they are drawn a little wider.
+    sprite.scale.set((stand ? type.width * 1.08 : type.width) / texture.width);
+    return texture.height * sprite.scale.y;
+  }
+
+  private place(col: number, row: number, size: number): { x: number; y: number; foot: number } {
+    const { x, y } = toWorld(col + size / 2, row + size / 2);
+    // Art rests near the front corner of its footprint.
+    return { x, y, foot: (size * TILE_HEIGHT) / 2 * 0.8 };
+  }
+
+  private syncBuildings(): void {
+    const seen = new Set<number>();
+    let moved = false;
+    for (const placed of this.game.state.structures) {
+      seen.add(placed.id);
+      const type = typeOf(placed.type);
+      const { x, y, foot } = this.place(placed.col, placed.row, type.size);
+      let building = this.buildings.get(placed.id);
+      if (building && building.x === x && building.y === y) continue;
+      if (building) this.removeBuilding(placed.id, building);
+      moved = true;
+
+      const holder = new Container();
+      holder.position.set(x, y + foot);
+      holder.zIndex = y;
+      const sprite = new Sprite();
+      const height = this.dress(sprite, type);
+      holder.addChild(sprite);
+      this.actors.addChild(holder);
+      const shadow = this.shadow(type.width * 0.95);
+      shadow.position.set(x, y + foot * 0.5);
+      building = { type: type.id, holder, sprite, shadow, glows: [], x, y, height };
+
+      const lamps: [number, number, number][] =
+        type.kind === 'light' ? [[0, -height * 0.9, 190]]
+        : type.kind === 'show' ? [[-type.width * 0.22, -height * 0.12, 170], [type.width * 0.22, -height * 0.12, 170]]
+        : type.kind === 'ticket' || type.kind === 'concession' ? [[type.width * 0.12, -height * 0.45, 100]]
+        : [];
+      for (const [dx, dy, size] of lamps) {
+        const glow = this.glowSprite(this.amber, size);
+        glow.position.set(x + dx, y + foot + dy);
+        this.lights.addChild(glow);
+        building.glows.push({ sprite: glow, phase: dx * 0.07 + placed.id, size });
       }
-      cloth.poly([...top, ...bottom]).fill(PALETTE.gold).stroke({ width: 2, color: PALETTE.ink });
-      // Bunting strung from the peak to each eave.
-      for (const side of [-1, 1]) {
-        const point = (t: number): [number, number] => [
-          side * t * (TENT_HALF + 40),
-          TENT_PEAK_Y - 30 + t * (eaveY(TENT_HALF) - TENT_PEAK_Y + 30) + Math.sin(t * Math.PI) * -16 + sway(seconds, 3, t * 5) * Math.sin(t * Math.PI),
-        ];
-        cloth.moveTo(...point(0));
-        for (let i = 1; i <= 12; i++) cloth.lineTo(...point(i / 12));
-        cloth.stroke({ width: 1.2, color: PALETTE.ink });
-        for (let i = 1; i < 11; i++) {
-          const [x, y] = point(i / 11);
-          const flutter = sway(seconds * 2.2, 4, i * side);
-          cloth.poly([x - 6, y, x + 6, y, x + flutter, y + 15]).fill(colors[i % colors.length] ?? PALETTE.cream).stroke({ width: 1, color: PALETTE.ink });
+      this.buildings.set(placed.id, building);
+    }
+    for (const [id, building] of this.buildings) {
+      if (seen.has(id)) continue;
+      this.removeBuilding(id, building);
+      moved = true;
+    }
+    if (!moved) return;
+
+    const all = [...this.buildings.values()];
+    this.smokeSources = all.filter((b) => b.type === 'wagon' || b.type === 'rail_car').map((b) => ({ x: b.x, y: b.holder.y - b.height * 0.85 }));
+    const tent = all.find((b) => b.type === 'big_top');
+    this.fireAt = tent ? { x: tent.x, y: tent.holder.y - tent.height * 0.5 } : { x: 0, y: 100 };
+    this.fireGlow.position.set(this.fireAt.x, this.fireAt.y);
+    for (const beam of this.beams) beam.sprite.position.set(this.fireAt.x + beam.side * 270, this.fireAt.y + 40);
+  }
+
+  private removeBuilding(id: number, building: Building): void {
+    building.holder.destroy({ children: true });
+    building.shadow.destroy();
+    for (const glow of building.glows) glow.sprite.destroy();
+    this.buildings.delete(id);
+  }
+
+  // ---------- people ----------
+  private shadow(width: number): Sprite {
+    const sprite = new Sprite(this.shade);
+    sprite.anchor.set(0.5);
+    sprite.width = width * 1.25;
+    sprite.height = width * 0.36;
+    sprite.alpha = 0.55;
+    this.shadows.addChild(sprite);
+    return sprite;
+  }
+
+  private stride(figure: Figure, walker: Walker): { x: number; y: number } {
+    const { x, y } = toWorld(walker.x, walker.y);
+    figure.node.position.set(x, y);
+    figure.node.zIndex = y;
+    figure.shadow.position.set(x, y);
+    return { x, y };
+  }
+
+  private syncPeople(t: number): void {
+    const state = this.game.state;
+    const seen = new Set<number>();
+    for (const guest of state.guests) {
+      seen.add(guest.id);
+      let figure = this.guests.get(guest.id);
+      if (!figure) {
+        const look = this.crowd[guest.look % this.crowd.length]!;
+        const sprite = new Sprite(look.texture);
+        sprite.anchor.set(look.anchorX, look.anchorY);
+        this.actors.addChild(sprite);
+        figure = { node: sprite, shadow: this.shadow(20) };
+        this.guests.set(guest.id, figure);
+      }
+      const { y } = this.stride(figure, guest);
+      const scale = GUEST_HEIGHT / (this.crowd[0]!.height);
+      figure.node.scale.set(guest.facingLeft ? -scale : scale, scale);
+      if (guest.path.length && state.speed) figure.node.y = y - Math.abs(Math.sin(t * 8 * state.speed + guest.id)) * 3;
+    }
+    for (const [id, figure] of this.guests) {
+      if (seen.has(id)) continue;
+      figure.node.destroy();
+      figure.shadow.destroy();
+      this.guests.delete(id);
+    }
+
+    for (const member of state.crew) {
+      const figure = this.crew.get(member.role);
+      if (!figure) continue;
+      figure.rig.visible = true;
+      this.stride(figure, member);
+      const scale = CREW_HEIGHT / (figure.rig.canvasSize * (430 / 512));
+      figure.rig.scale.set(member.facingLeft ? -scale : scale, scale);
+      figure.rig.animation = member.anim;
+      figure.rig.tick(state.elapsed);
+    }
+  }
+
+  // ---------- ground markers ----------
+  private diamond(col: number, row: number, size: number): number[] {
+    return [[col, row], [col + size, row], [col + size, row + size], [col, row + size]]
+      .flatMap(([c, r]) => { const p = toWorld(c!, r!); return [p.x, p.y]; });
+  }
+
+  private drawMarkers(t: number): void {
+    const { game } = this;
+    const state = game.state;
+    const g = this.markers.clear();
+
+    for (const scrap of state.litter) {
+      const { x, y } = toWorld(scrap.col + 0.5, scrap.row + 0.5);
+      g.poly([x - 6, y, x - 1, y - 4, x + 5, y - 1, x + 1, y + 3]).fill(PALETTE.cream).stroke({ width: 1, color: PALETTE.ink });
+    }
+
+    const selected = state.structures.find((s) => s.id === game.selectedId);
+    if (selected) g.poly(this.diamond(selected.col, selected.row, typeOf(selected.type).size)).stroke({ width: 3, color: PALETTE.gold });
+
+    const boss = state.crew.find((c) => c.role === game.selectedRole);
+    if (boss) {
+      const { col, row, radius } = boss.zone;
+      g.poly(this.diamond(col - radius, row - radius, radius * 2 + 1)).fill({ color: PALETTE.gold, alpha: 0.14 }).stroke({ width: 2, color: PALETTE.gold });
+      const at = toWorld(boss.x, boss.y);
+      g.ellipse(at.x, at.y, 20, 8).stroke({ width: 3, color: PALETTE.cream });
+    }
+
+    if (state.ruckus) {
+      const { x, y } = toWorld(state.ruckus.col + 0.5, state.ruckus.row + 0.5);
+      const pulse = 1 + 0.2 * Math.sin(t * 9);
+      g.ellipse(x, y, 34 * pulse, 16 * pulse).fill({ color: PALETTE.vermilion, alpha: 0.35 }).stroke({ width: 3, color: PALETTE.vermilion });
+      const burst: number[] = [];
+      for (let i = 0; i < 14; i++) {
+        const r = (i % 2 ? 8 : 18) * pulse;
+        burst.push(x + Math.cos((i / 14) * Math.PI * 2) * r, y - 70 + Math.sin((i / 14) * Math.PI * 2) * r);
+      }
+      g.poly(burst).fill(PALETTE.gold).stroke({ width: 2, color: PALETTE.ink });
+    }
+
+    // Placement preview: teal where it fits, vermilion where it does not.
+    const origin = game.placementOrigin();
+    this.ghost.visible = false;
+    if (game.placement && origin) {
+      const type = typeOf(game.placement.type);
+      const valid = game.placementValid();
+      for (let c = origin.col; c < origin.col + type.size; c++) {
+        for (let r = origin.row; r < origin.row + type.size; r++) {
+          const blocked = state.structures.some((s) => s.id !== game.placement?.movingId && covers(s, c, r));
+          g.poly(this.diamond(c, r, 1)).fill({ color: valid && !blocked ? PALETTE.teal : PALETTE.vermilion, alpha: 0.6 }).stroke({ width: 1, color: PALETTE.cream });
         }
       }
-    });
-  }
-
-  private addLampPosts(art: LoadedSprite | null): void {
-    for (const [x, y] of [[-118, 52], [118, 58], [-235, 165]] as const) {
-      const texture = art?.frames[0];
-      const post = texture ? new Sprite(texture) : new Graphics()
-        .moveTo(0, 0).lineTo(0, -52).stroke({ width: 5, color: PALETTE.walnut })
-        .poly([-9, -52, 9, -52, 6, -61, -6, -61]).fill(PALETTE.ink)
-        .ellipse(0, -68, 5, 8).fill(PALETTE.amber).stroke({ width: 1.5, color: PALETTE.ink });
-      if (texture && post instanceof Sprite) {
-        post.anchor.set(0.5, 1);
-        post.scale.set(76 / texture.height);
-      }
-      post.position.set(x, y);
-      post.zIndex = y;
-      this.addShadow(x, y, 24);
-      this.actors.addChild(post);
+      const { x, y, foot } = this.place(origin.col, origin.row, type.size);
+      this.dress(this.ghost, type);
+      this.ghost.position.set(x, y + foot);
+      this.ghost.alpha = valid ? 0.75 : 0.4;
+      this.ghost.visible = true;
     }
   }
 
-  private addShadow(x: number, y: number, width: number): void {
-    const shadow = new Graphics();
-    for (const [scale, alpha] of [[1.15, 0.12], [0.95, 0.16], [0.75, 0.2]] as const) {
-      shadow.ellipse(0, 0, width * scale, width * scale * 0.16).fill({ color: PALETTE.ink, alpha });
-    }
-    shadow.position.set(x, y);
-    this.shadows.addChild(shadow);
-  }
-
-  private addGlow(texture: Texture, x: number, y: number, size: number): Sprite {
+  private glowSprite(texture: Texture, size: number): Sprite {
     const sprite = new Sprite(texture);
     sprite.anchor.set(0.5);
-    sprite.position.set(x, y);
-    sprite.width = size;
-    sprite.height = size;
+    sprite.width = sprite.height = size;
     sprite.blendMode = 'add';
-    this.airCamera.addChild(sprite);
     return sprite;
   }
 
@@ -276,7 +440,7 @@ export class DioramaScene {
       tints: [0xd49a2a, 0xe6d5b8, 0xffb347],
       spawn: (p) => {
         p.life = 5 + Math.random() * 6;
-        p.sprite.position.set(Math.random() * 900 - 450, Math.random() * 380 - 140);
+        p.sprite.position.set(Math.random() * 900 - 450, Math.random() * 480 - 40);
         p.sprite.scale.set(0.008 + Math.random() * 0.014);
         p.vx = 6 + Math.random() * 12;
         p.vy = -3 + Math.random() * 6;
@@ -289,22 +453,21 @@ export class DioramaScene {
   }
 
   private createSmoke(texture: Texture): Emitter {
-    // Wagon stovepipe and the two entrance torches.
-    const sources = [[314, -30], [314, -30], [-118, -18], [118, -12]] as const;
     return new Emitter({
       texture,
-      count: 56,
+      count: 40,
       blend: 'normal',
       tints: [0x8d8274, 0x6f675e, 0xa89c89],
       spawn: (p) => {
-        const [x, y] = sources[Math.floor(p.seed * sources.length)] ?? sources[0];
+        const source = this.smokeSources[Math.floor(p.seed * this.smokeSources.length)];
         p.life = 3 + Math.random() * 2.5;
-        p.sprite.position.set(x, y);
+        // Parked far off screen when nothing is smoking.
+        p.sprite.position.set(source?.x ?? -9000, source?.y ?? -9000);
         p.vx = 6 + Math.random() * 12;
         p.vy = -22 - Math.random() * 16;
       },
       update: (p, t) => {
-        p.sprite.scale.set(0.05 + t * 0.26);
+        p.sprite.scale.set(0.05 + t * 0.22);
         p.sprite.alpha = Math.sin(t * Math.PI) * 0.26;
       },
     });
@@ -318,7 +481,7 @@ export class DioramaScene {
       tints: [0xffb347, 0xd49a2a, 0xd8572f],
       spawn: (p) => {
         p.life = 1.2 + Math.random() * 2.2;
-        p.sprite.position.set((Math.random() - 0.5) * 360, -90 - Math.random() * 150);
+        p.sprite.position.set(this.fireAt.x + (Math.random() - 0.5) * 340, this.fireAt.y + 40 - Math.random() * 140);
         p.sprite.scale.set(0.02 + Math.random() * 0.045);
         p.vx = (Math.random() - 0.35) * 46;
         p.vy = -55 - Math.random() * 110;
@@ -331,19 +494,12 @@ export class DioramaScene {
   }
 
   private drawGrid(): void {
-    // 2:1 isometric lines.
-    const { x, width, height } = textures.GROUND;
-    for (let offset = -height; offset < width / 2 + height; offset += 60) {
-      for (const direction of [1, -1]) {
-        const startX = direction === 1 ? x + offset * 2 : x + width - offset * 2;
-        const x0 = Math.min(Math.max(startX, x), x + width);
-        const y0 = HORIZON + Math.abs(x0 - startX) / 2;
-        const x1 = Math.min(Math.max(startX + direction * height * 2, x), x + width);
-        const y1 = HORIZON + Math.abs(x1 - startX) / 2;
-        if (y1 > y0) this.isoGrid.moveTo(x0, y0).lineTo(x1, y1);
+    for (let i = 0; i <= LOT; i++) {
+      for (const [a, b] of [[toWorld(i, 0), toWorld(i, LOT)], [toWorld(0, i), toWorld(LOT, i)]] as const) {
+        this.isoGrid.moveTo(a.x, a.y).lineTo(b.x, b.y);
       }
     }
-    this.isoGrid.stroke({ width: 1.2, color: PALETTE.cream, alpha: 0.45 });
+    this.isoGrid.stroke({ width: 1.5, color: PALETTE.cream, alpha: 0.5 });
   }
 
   private drawBackdrop(): void {
@@ -360,13 +516,16 @@ export class DioramaScene {
 
   private readonly layout = (): void => {
     const { width, height } = this.app.screen;
-    const scale = Math.min(width / 770, height / 540);
-    // Sideways phones: nudge the lot left so the corner controls do not cover the wagon.
-    const originX = width / 2 - (width > height && height < 500 ? 55 : 0);
-    const originY = height * 0.5 + 75 * scale;
+    const portrait = height > width;
+    // Keep the whole lot between the title and the bottom bar.
+    const top = portrait ? 90 : 6;
+    const room = height - top - 62;
+    // Portrait trims the empty side corners of the diamond to draw everything larger.
+    const scale = Math.min(width / (portrait ? 690 : 900), room / 540);
+    const originY = top + (room - 540 * scale) / 2 + 100 * scale;
     for (const camera of [this.groundCamera, this.worldCamera, this.airCamera]) {
       camera.scale.set(scale);
-      camera.position.set(originX, originY);
+      camera.position.set(width / 2, originY);
     }
     for (const sky of this.skies) {
       sky.width = width;
@@ -384,10 +543,17 @@ export class DioramaScene {
     const dt = Math.min(this.app.ticker.deltaMS / 1000, 0.05);
     this.seconds += dt;
     const t = this.seconds;
+    if (!this.ready) return;
 
+    this.game.advance(dt);
+    this.syncBuildings();
+    this.syncPeople(t);
+    this.drawMarkers(t);
+
+    const state = this.game.state;
+    const burning = this.controls.fire || state.prologue > 0;
     this.shownTime += (this.controls.time - this.shownTime) * Math.min(1, dt * 6);
-    const step = dt / (this.controls.fire ? 0.9 : 1.6);
-    this.fireLevel = Math.min(1, Math.max(0, this.fireLevel + (this.controls.fire ? step : -step)));
+    this.fireLevel = Math.min(1, Math.max(0, this.fireLevel + (burning ? dt / 0.9 : -dt / 1.6)));
     const fire = this.fireLevel;
     const flicker = 0.5 + 0.3 * Math.sin(t * 13) + 0.2 * Math.sin(t * 29 + 2);
     const light = withFire(lightingAt(this.shownTime), fire, flicker);
@@ -397,32 +563,40 @@ export class DioramaScene {
     this.sky.tint = fire > 0 ? light.tint : 0xfbf1dc;
     const [day, dusk, night] = light.sky;
     const [daySky, duskSky, nightSky] = this.skies;
-    if (daySky && duskSky && nightSky) {
-      daySky.alpha = 1;
-      duskSky.alpha = dusk + night;
-      nightSky.alpha = night / Math.max(day + dusk + night, 0.001);
-    }
+    daySky!.alpha = 1;
+    duskSky!.alpha = dusk + night;
+    nightSky!.alpha = night / Math.max(day + dusk + night, 0.001);
     this.stars.alpha = night * (1 - fire);
-    this.isoGrid.visible = this.controls.grid;
+    this.isoGrid.visible = this.controls.grid || this.game.placement !== null || this.game.settingPatrol;
 
-    for (const lamp of this.lampGlows) {
-      const flame = 0.86 + 0.09 * Math.sin(t * 11 + lamp.phase) + 0.05 * Math.sin(t * 27 + lamp.phase * 2);
-      lamp.sprite.alpha = light.lamps * flame * 0.75;
-      lamp.sprite.width = lamp.sprite.height = lamp.size * (0.94 + flame * 0.08);
+    for (const building of this.buildings.values()) {
+      // Tier 1-4 flames flicker; carbon-arc tiers burn steady.
+      const jitter = state.tier < 5 ? 1 : 0.25;
+      for (const glow of building.glows) {
+        const flame = 0.86 + jitter * (0.09 * Math.sin(t * 11 + glow.phase) + 0.05 * Math.sin(t * 27 + glow.phase * 2));
+        glow.sprite.alpha = light.lamps * flame * 0.75;
+        glow.sprite.width = glow.sprite.height = glow.size * (0.94 + flame * 0.08);
+      }
+      const loaded = this.art.get(building.type);
+      if (loaded && loaded.frames.length > 1) {
+        building.sprite.texture = loaded.frames[Math.floor(t * loaded.fps) % loaded.frames.length]!;
+      }
+      if (building.type === 'big_top') building.holder.skew.x = sway(t, 0.004);
+      else if (building.type === 'midway_banner') building.holder.skew.x = sway(t, 0.03, building.x);
+      building.holder.alpha = this.buildings.get(this.game.placement?.movingId ?? -1) === building ? 0.35 : 1;
     }
     for (const beam of this.beams) {
       beam.sprite.rotation = Math.PI + beam.lean + sway(t * 0.3, 0.45, beam.phase);
-      beam.sprite.alpha = light.beams * 0.6;
+      // Carbon-arc beams are full strength from Tier 5.
+      beam.sprite.alpha = light.beams * (state.tier >= 5 ? 0.65 : 0.3);
     }
     this.fireGlow.alpha = fire * (0.45 + 0.3 * flicker);
-
-    this.wash.alpha = light.washAlpha;
     this.wash.tint = light.wash;
+    this.wash.alpha = light.washAlpha;
 
     this.embers.strength = fire;
     this.motes.tick(dt);
     this.smoke.tick(dt);
     this.embers.tick(dt);
-    for (const animate of this.animators) animate(t);
   };
 }

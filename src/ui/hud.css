@@ -87,10 +87,10 @@ body,
 }
 
 .controls {
-  right: max(10px, env(safe-area-inset-right));
-  bottom: max(10px, env(safe-area-inset-bottom));
-  width: min(250px, calc(100vw - 20px));
-  padding: 14px 15px;
+  right: max(8px, env(safe-area-inset-right));
+  top: calc(max(8px, env(safe-area-inset-top)) + 80px);
+  width: 210px;
+  padding: 10px 12px;
 }
 
 .lamp-slider {
@@ -151,47 +151,260 @@ body,
   margin-top: 8px;
 }
 
-.buttons button {
-  flex: 1;
-  min-height: 40px;
-  font: 400 0.75rem var(--display);
+button,
+select {
+  font: 400 0.72rem var(--display);
   color: var(--ink);
   background: var(--newsprint);
   box-shadow: inset 0 0 0 2px var(--walnut);
   cursor: pointer;
 }
 
-.buttons button[aria-pressed='true'] {
+button {
+  min-height: 36px;
+  padding: 0 10px;
+}
+
+select {
+  min-height: 34px;
+  max-width: 62%;
+  padding: 0 6px;
+  font-family: var(--body);
+}
+
+button[aria-pressed='true'] {
   color: var(--cream);
   background: var(--teal);
   box-shadow: inset 0 0 0 2px var(--ink);
 }
 
-.buttons .fire[aria-pressed='true'] {
+button.danger[aria-pressed='true'] {
   background: var(--vermilion);
 }
 
-.lamp-slider input:focus-visible,
-.buttons button:focus-visible {
+button:disabled {
+  opacity: 0.45;
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
   outline: 2px dashed var(--teal);
   outline-offset: 2px;
 }
 
-/* Phones held sideways: title to the corner, controls slimmer. */
+.dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+.dock > * {
+  position: static;
+  width: 100%;
+  max-width: 760px;
+  pointer-events: auto;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+}
+
+.status {
+  flex: 1 1 100%;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.status span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.speeds,
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.speeds button {
+  padding: 0 8px;
+}
+
+.tabs {
+  flex: 1;
+}
+
+.tabs button {
+  flex: 1;
+  padding: 0 4px;
+}
+
+.drawer {
+  max-height: 42vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 14px;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.drawer > * + * {
+  margin-top: 8px;
+}
+
+.drawer.faded {
+  opacity: 0.18;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.row > span {
+  flex: 1 1 140px;
+}
+
+.chips,
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cards {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  touch-action: pan-x;
+}
+
+.card {
+  flex: 0 0 104px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 62px;
+  padding: 6px;
+  touch-action: pan-x;
+}
+
+.card span {
+  font: 600 0.7rem var(--body);
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: 84px 1fr 28px;
+  align-items: center;
+  gap: 8px;
+}
+
+.meter .track {
+  height: 9px;
+  background: var(--newsprint);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.meter .track span {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 0.76rem;
+}
+
+.dock > .chip {
+  max-width: 420px;
+}
+
+.rube {
+  left: 50%;
+  top: 34%;
+  transform: translateX(-50%) rotate(-3deg);
+  padding: 10px 18px;
+  font: 400 1.4rem var(--display);
+  color: var(--vermilion);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Phones held sideways: one slim bar, title and lamps in the corners. */
 @media (orientation: landscape) and (max-height: 500px) {
   .title {
-    left: max(10px, env(safe-area-inset-left));
+    left: max(8px, env(safe-area-inset-left));
     transform: none;
+    padding: 7px 14px 9px;
+  }
+
+  .title h1 {
+    font-size: 1.3rem;
+  }
+
+  .title p {
+    font-size: 0.5rem;
   }
 
   .controls {
-    width: 210px;
-    padding: 10px 12px;
+    top: max(8px, env(safe-area-inset-top));
+    width: 180px;
+    padding: 8px 10px;
   }
 
-  .buttons button {
-    min-height: 36px;
-    font-size: 0.65rem;
+  .controls button {
+    min-height: 32px;
+    padding: 0 4px;
+    font-size: 0.6rem;
+  }
+
+  .bar {
+    flex-wrap: nowrap;
+    padding: 8px 10px;
+  }
+
+  .status {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .tabs {
+    flex: 0 0 auto;
+  }
+
+  .tabs button {
+    padding: 0 9px;
+  }
+
+  .drawer {
+    max-height: 56vh;
   }
 }
 

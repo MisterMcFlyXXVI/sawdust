@@ -1,16 +1,16 @@
 {
-  "status": "stub",
   "id": "france",
   "title": "France",
-  "years": [
-    1871,
-    1919
+  "years": [1871,1919],
+  "palette": {"primary":"#B5606A","secondary":"#6B6B2A","accent":"#B08D3C","paper":"#F0E4CC","glow":"#FFB347"},
+  "ordinances": [
+    {"id":"poor_tax","name":"Poor Relief Levy","summary":"A share of the gate goes to charity.","ticketTaxPct":10,"crowdPct":100}
   ],
-  "palette": [
-    "#27406B",
-    "#A8323E",
-    "#E8DCC0",
-    "#C79A3B"
+  "weather": [
+    {"id":"fair","name":"Fair","weight":6,"crowdPct":100,"wearPct":100},
+    {"id":"drizzle","name":"Boulevard Drizzle","weight":3,"crowdPct":85,"wearPct":110},
+    {"id":"gaslit","name":"Balmy Gaslit Evening","weight":2,"crowdPct":120,"wearPct":100}
   ],
+  "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
   "stops": []
 }

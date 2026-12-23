@@ -7,6 +7,8 @@ on:
       - 'public/assets/rigs/**'
       - 'art/models/**'
       - 'scripts/bake-sprites.mjs'
+      - 'scripts/process-art.mjs'
+      - 'src/data/assets.json'
       - 'scripts/bpy/**'
       - '.github/workflows/bake-sprites.yml'
   workflow_dispatch:
@@ -35,7 +37,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/assets/sprites
+          git add public/assets/sprites/baked
           if git diff --cached --quiet; then
             echo "Sprites already up to date."
           else
@@ -74,7 +76,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/assets/sprites
+          git add public/assets/sprites/baked
           if git diff --cached --quiet; then
             echo "Renders already up to date."
           else

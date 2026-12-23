@@ -1,0 +1,12 @@
+[
+  {"id":"big_top","name":"Big Top","size":5,"width":430,"cost":120,"tier":1,"kind":"show","fallback":"tent"},
+  {"id":"booth_ticket","name":"Ticket Booth","size":2,"width":150,"cost":30,"tier":1,"kind":"ticket","fallback":"booth"},
+  {"id":"wagon","name":"Show Wagon","size":2,"width":210,"cost":40,"tier":1,"kind":"concession","fallback":"wagon"},
+  {"id":"lamp_post","name":"Lamp Post","size":1,"width":26,"cost":8,"tier":1,"kind":"light","fallback":"lamp"},
+  {"id":"medicine_stage","name":"Medicine Stage","size":2,"width":150,"cost":25,"tier":1,"kind":"attraction","fallback":"stage"},
+  {"id":"midway_banner","name":"Midway Banner","size":1,"width":90,"cost":20,"tier":3,"kind":"attraction","fallback":"banner"},
+  {"id":"sideshow_tent","name":"Sideshow Tent","size":3,"width":230,"cost":90,"tier":4,"kind":"attraction","fallback":"sideshow"},
+  {"id":"rail_car","name":"Rail Car","size":3,"width":270,"cost":150,"tier":5,"kind":"concession","fallback":"wagon"},
+  {"id":"concert_tent","name":"Concert Tent","size":3,"width":230,"cost":180,"tier":6,"kind":"attraction","fallback":"concert"},
+  {"id":"menagerie","name":"Menagerie Tent","size":4,"width":300,"cost":300,"tier":7,"kind":"attraction","fallback":"menagerie"}
+]

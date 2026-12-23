@@ -1,0 +1,10 @@
+[
+  {"id":"tonic_pitch","name":"Patent Tonic Pitch","tier":1},
+  {"id":"trick_pony","name":"Trick Pony","tier":2},
+  {"id":"ballyhoo_jugglers","name":"Ballyhoo Jugglers","tier":3},
+  {"id":"sword_swallower","name":"Sword Swallower","tier":4},
+  {"id":"flying_trapeze","name":"Flying Trapeze","tier":5},
+  {"id":"rough_riders","name":"Rough Riders","tier":6},
+  {"id":"elephant_pyramid","name":"Elephant Pyramid","tier":7},
+  {"id":"human_cannonball","name":"Human Cannonball","tier":8}
+]

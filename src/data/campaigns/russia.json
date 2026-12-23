@@ -1,16 +1,16 @@
 {
-  "status": "stub",
   "id": "russia",
   "title": "Russia",
-  "years": [
-    1871,
-    1919
+  "years": [1871,1919],
+  "palette": {"primary":"#8C1F28","secondary":"#23402F","accent":"#C8952D","paper":"#EAE4D8","glow":"#FFB347"},
+  "ordinances": [
+    {"id":"gendarme_permit","name":"Gendarme Permit","summary":"Officials take a share and limit the crowd.","ticketTaxPct":8,"crowdPct":95}
   ],
-  "palette": [
-    "#8C1F1F",
-    "#23395B",
-    "#EADFC8",
-    "#C8952D"
+  "weather": [
+    {"id":"clear_cold","name":"Clear and Cold","weight":5,"crowdPct":90,"wearPct":110},
+    {"id":"snow","name":"Heavy Snow","weight":3,"crowdPct":65,"wearPct":160},
+    {"id":"fair_week","name":"Fair Week","weight":2,"crowdPct":135,"wearPct":100}
   ],
+  "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
   "stops": []
 }

@@ -1,92 +1,17 @@
 {
-  "textures": {
-    "ground": "textures/ground_dirt.png",
-    "paperGrain": "textures/paper_grain.png"
+  "images": {
+    "big_top": { "sources": ["sprites/big_top", "sprites/baked/big_top"], "max": 1024 },
+    "wagon": { "sources": ["sprites/wagon", "sprites/baked/wagon"], "max": 768 },
+    "booth_ticket": { "sources": ["sprites/booth_ticket", "sprites/ticket_booth", "sprites/baked/booth_ticket"], "max": 640 },
+    "lamp_post": { "sources": ["sprites/lamp_post", "sprites/baked/lamp_post"], "max": 384 },
+    "medicine_stage": { "sources": ["sprites/medicine_stage", "sprites/baked/medicine_stage"], "max": 640 },
+    "midway_banner": { "sources": ["banners/main_banner", "banners/midway_banner"], "max": 640 },
+    "sideshow_tent": { "sources": ["sprites/sideshow_tent", "sprites/baked/sideshow_tent"], "max": 768 },
+    "rail_car": { "sources": ["sprites/rail_car", "sprites/baked/rail_car"], "max": 768 },
+    "concert_tent": { "sources": ["sprites/concert_tent", "sprites/baked/concert_tent"], "max": 768 },
+    "menagerie": { "sources": ["sprites/menagerie", "sprites/baked/menagerie"], "max": 768 },
+    "ground": { "sources": ["textures/ground_dirt_tile", "textures/ground_dirt"], "tile": 512, "mirror": true },
+    "paper_grain": { "sources": ["textures/paper_grain"], "tile": 512 }
   },
-  "slots": [
-    {
-      "id": "big_top",
-      "path": "sprites/big_top.png",
-      "x": -20,
-      "y": 40,
-      "height": 330,
-      "anchor": [
-        0.5,
-        1
-      ],
-      "shadow": 230,
-      "sway": 0.006,
-      "fallback": "tent"
-    },
-    {
-      "id": "wagon",
-      "path": "sprites/wagon.png",
-      "x": 255,
-      "y": 135,
-      "height": 165,
-      "anchor": [
-        0.5,
-        1
-      ],
-      "shadow": 115,
-      "sway": 0,
-      "fallback": "wagon"
-    },
-    {
-      "id": "ticket_booth",
-      "path": "sprites/ticket_booth.png",
-      "x": -270,
-      "y": 170,
-      "height": 150,
-      "anchor": [
-        0.5,
-        1
-      ],
-      "shadow": 60,
-      "sway": 0
-    },
-    {
-      "id": "banner",
-      "path": "banners/main_banner.png",
-      "x": -300,
-      "y": 70,
-      "height": 140,
-      "anchor": [
-        0.5,
-        1
-      ],
-      "shadow": 50,
-      "sway": 0.03
-    }
-  ],
-  "rigs": [
-    {
-      "id": "sweeper",
-      "x": -165,
-      "y": 140,
-      "height": 110,
-      "animation": "idle"
-    },
-    {
-      "id": "rigger",
-      "x": 110,
-      "y": 165,
-      "height": 110,
-      "animation": "idle"
-    },
-    {
-      "id": "canvas_crew",
-      "x": 185,
-      "y": 75,
-      "height": 110,
-      "animation": "idle"
-    },
-    {
-      "id": "bouncer",
-      "x": -75,
-      "y": 75,
-      "height": 110,
-      "animation": "idle"
-    }
-  ]
+  "rigs": ["ringmaster", "sweeper", "rigger", "canvas_crew", "bouncer"]
 }

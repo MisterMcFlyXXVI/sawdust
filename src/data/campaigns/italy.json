@@ -1,16 +1,16 @@
 {
-  "status": "stub",
   "id": "italy",
   "title": "Italy",
-  "years": [
-    1871,
-    1919
+  "years": [1871,1919],
+  "palette": {"primary":"#B4542E","secondary":"#2F4F3A","accent":"#C4892C","paper":"#DDD3BC","glow":"#FFB347"},
+  "ordinances": [
+    {"id":"feast_day","name":"Feast Day Custom","summary":"Holiday crowds, with a parish share.","ticketTaxPct":6,"crowdPct":110}
   ],
-  "palette": [
-    "#3E6B4A",
-    "#B4472E",
-    "#EFE2C4",
-    "#D08C2F"
+  "weather": [
+    {"id":"sun","name":"High Sun","weight":6,"crowdPct":105,"wearPct":100},
+    {"id":"scirocco","name":"Scirocco","weight":2,"crowdPct":80,"wearPct":150},
+    {"id":"festival","name":"Festival Night","weight":2,"crowdPct":130,"wearPct":100}
   ],
+  "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
   "stops": []
 }

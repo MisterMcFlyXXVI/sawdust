@@ -8,11 +8,10 @@
     "node": "22.x"
   },
   "scripts": {
-    "dev": "npm run bake && npm run assets && vite",
-    "bake": "node scripts/bake-sprites.mjs",
-    "assets": "node scripts/index-assets.mjs",
+    "dev": "npm run bake && vite",
+    "bake": "node scripts/process-art.mjs && node scripts/bake-sprites.mjs",
     "typecheck": "tsc --noEmit",
-    "build": "npm run bake && npm run assets && npm run typecheck && vite build",
+    "build": "npm run bake && npm run typecheck && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

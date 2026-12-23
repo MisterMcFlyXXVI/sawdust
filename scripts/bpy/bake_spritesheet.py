@@ -1,7 +1,7 @@
 """Bake 3D models into looping isometric PNG spritesheets (headless Blender).
 
 Every .glb / .gltf / .blend in art/models/ becomes
-public/assets/sprites/<name>.png plus <name>.json.
+public/assets/sprites/baked/<name>.png plus <name>.json.
 
     python scripts/bpy/bake_spritesheet.py            # needs `pip install bpy`
     blender -b -P scripts/bpy/bake_spritesheet.py -- --frames 12
@@ -29,7 +29,7 @@ def parse_args():
         argv = []
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models", type=Path, default=ROOT / "art" / "models")
-    parser.add_argument("--out", type=Path, default=ROOT / "public" / "assets" / "sprites")
+    parser.add_argument("--out", type=Path, default=ROOT / "public" / "assets" / "sprites" / "baked")
     parser.add_argument("--frames", type=int, default=12, choices=range(8, 17), metavar="8-16")
     parser.add_argument("--size", type=int, default=512, help="longest side of a frame, in pixels")
     parser.add_argument("--fps", type=int, default=12)

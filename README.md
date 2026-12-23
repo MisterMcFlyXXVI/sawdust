@@ -1,7 +1,7 @@
 # Sawdust: The Most Magnificent Show
 
 A mobile-first circus building game, 1871-1919. React, TypeScript, Vite and
-PixiJS. Pass 1 is the scaffold and one animated diorama.
+PixiJS. Pass 2 adds the live simulation, building placement and drawers.
 
 Art rules and upload paths are in [ART_BIBLE.md](ART_BIBLE.md).
 
@@ -12,12 +12,17 @@ Art rules and upload paths are in [ART_BIBLE.md](ART_BIBLE.md).
 | `src/data/`       | Campaigns, tiers, roustabouts, modes, asset manifest (JSON) |
 | `src/renderer/`   | Four-layer diorama                            |
 | `src/rigs/`       | Skeletal rig system                           |
-| `src/engine/`     | Stubs for the future simulation               |
+| `src/engine/`     | The live simulation and player actions        |
 | `src/ui/`         | HUD                                           |
 | `public/assets/`  | Uploaded art                                  |
 | `art/models/`     | 3D models for Blender to render               |
-| `scripts/`        | Sprite bakers and asset indexer               |
+| `scripts/`        | Art processor and sprite bakers               |
 
 ## Commands
 
 `npm run dev` to work locally, `npm run build` to check and build.
+
+## Game numbers
+
+Prices, wages, unlock levels and footprints are in `src/data/`. Progress is not
+saved yet: reloading starts a new game.

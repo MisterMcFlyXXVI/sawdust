@@ -1,51 +1,10 @@
 [
-  {
-    "tier": 1,
-    "id": "medicine_show",
-    "name": "Medicine Show",
-    "lighting": "kerosene"
-  },
-  {
-    "tier": 2,
-    "id": "dime_museum",
-    "name": "Dime Museum",
-    "lighting": "kerosene"
-  },
-  {
-    "tier": 3,
-    "id": "wagon_show",
-    "name": "Wagon Show",
-    "lighting": "kerosene"
-  },
-  {
-    "tier": 4,
-    "id": "one_ring_tent",
-    "name": "One-Ring Tent",
-    "lighting": "kerosene"
-  },
-  {
-    "tier": 5,
-    "id": "rail_circus",
-    "name": "Rail Circus",
-    "lighting": "carbon_arc"
-  },
-  {
-    "tier": 6,
-    "id": "three_ring_circus",
-    "name": "Three-Ring Circus",
-    "lighting": "carbon_arc"
-  },
-  {
-    "tier": 7,
-    "id": "grand_hippodrome",
-    "name": "Grand Hippodrome",
-    "lighting": "carbon_arc"
-  },
-  {
-    "tier": 8,
-    "id": "the_most_magnificent_show",
-    "name": "The Most Magnificent Show",
-    "lighting": "carbon_arc",
-    "prologueEvent": "burning_canvas_fire"
-  }
+  {"tier":1,"id":"medicine_show","name":"Medicine Show","lighting":"kerosene","unlockReputation":0,"upgradeCost":0,"ticketPrice":0.5,"guestCap":14},
+  {"tier":2,"id":"mud_show","name":"Mud Show (1-Ring)","lighting":"kerosene","unlockReputation":25,"upgradeCost":100,"ticketPrice":0.65,"guestCap":18},
+  {"tier":3,"id":"midway_ballyhoo","name":"Midway & Ballyhoo","lighting":"kerosene","unlockReputation":35,"upgradeCost":200,"ticketPrice":0.8,"guestCap":22},
+  {"tier":4,"id":"sideshow_oddities","name":"Sideshow & Oddities","lighting":"kerosene","unlockReputation":45,"upgradeCost":350,"ticketPrice":1,"guestCap":26},
+  {"tier":5,"id":"first_railroad_show","name":"First Railroad Show (2-Ring)","lighting":"carbon_arc","unlockReputation":55,"upgradeCost":600,"ticketPrice":1.25,"guestCap":30},
+  {"tier":6,"id":"wild_west_concert","name":"Wild West & Concert Tent","lighting":"carbon_arc","unlockReputation":65,"upgradeCost":900,"ticketPrice":1.5,"guestCap":34},
+  {"tier":7,"id":"grand_three_ring","name":"Grand 3-Ring Empire","lighting":"carbon_arc","unlockReputation":75,"upgradeCost":1400,"ticketPrice":1.8,"guestCap":38},
+  {"tier":8,"id":"most_magnificent_show","name":"The Most Magnificent Show","lighting":"carbon_arc","unlockReputation":88,"upgradeCost":2200,"ticketPrice":2,"guestCap":42,"prologueEvent":"burning_canvas_fire"}
 ]

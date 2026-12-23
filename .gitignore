@@ -4,5 +4,5 @@ dist/
 .env
 .env.*
 .DS_Store
-public/assets/asset-index.json
+public/assets/generated/
 __pycache__/

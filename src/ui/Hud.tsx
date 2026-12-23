@@ -1,3 +1,12 @@
+import { useEffect, useState } from 'react';
+import { campaigns } from '../data';
+import { typeOf } from '../engine/grid';
+import { BuildDrawer } from './drawers/BuildDrawer';
+import { CrewDrawer } from './drawers/CrewDrawer';
+import { LedgerDrawer } from './drawers/LedgerDrawer';
+import { ShowDrawer } from './drawers/ShowDrawer';
+import { money, useGame } from './useGame';
+
 interface HudProps {
   time: number;
   grid: boolean;
@@ -7,15 +16,37 @@ interface HudProps {
   onFire: (fire: boolean) => void;
 }
 
+const TABS = ['Build', 'Ledger', 'Crew', 'Show'] as const;
+type Tab = (typeof TABS)[number];
+const SPEEDS = [[0, 'Pause'], [1, 'Play'], [2, '2x']] as const;
+
 export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
+  const game = useGame();
+  const { state } = game;
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  // Regional palette swap.
+  const campaign = campaigns.find((c) => c.id === state.campaignId) ?? campaigns[0]!;
+  const palette = campaign.stops[state.stopIndex]?.palette ?? campaign.palette;
+  useEffect(() => {
+    const style = document.documentElement.style;
+    style.setProperty('--vermilion', palette.primary);
+    style.setProperty('--teal', palette.secondary);
+    style.setProperty('--gold', palette.accent);
+    style.setProperty('--cream', palette.paper);
+  }, [palette]);
+
+  const closeTab = () => setTab(null);
+
   return (
     <>
       <header className="placard title">
         <h1>SAWDUST</h1>
-        <p>The Most Magnificent Show</p>
+        <p>{state.rebrands ? state.showName : 'The Most Magnificent Show'}</p>
       </header>
 
-      <section className="placard controls" aria-label="Preview controls">
+      <section className="placard controls" aria-label="Lighting controls">
         <label className="lamp-slider">
           <span className="visually-hidden">Time of day</span>
           <input
@@ -36,11 +67,52 @@ export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
           <button type="button" aria-pressed={grid} onClick={() => onGrid(!grid)}>
             Grid Lines
           </button>
-          <button type="button" className="fire" aria-pressed={fire} onClick={() => onFire(!fire)}>
+          <button type="button" className="danger" aria-pressed={fire} onClick={() => onFire(!fire)}>
             Canvas Fire
           </button>
         </div>
       </section>
+
+      {state.ruckus && <div className="placard rube" role="alert">Hey, Rube!</div>}
+
+      <div className="dock">
+        {(game.placement || game.settingPatrol) && !dragging && (
+          <div className="placard chip">
+            <span>{game.placement ? `Placing ${typeOf(game.placement.type).name}: tap the lot.` : 'Tap the lot to set the patrol.'}</span>
+            <button type="button" onClick={() => (game.placement ? game.startPlacing(null) : game.askPatrol())}>
+              Cancel
+            </button>
+          </div>
+        )}
+        {tab && (
+          <section className={`placard drawer${dragging ? ' faded' : ''}`} aria-label={tab}>
+            {tab === 'Build' && <BuildDrawer onPicked={closeTab} onDragging={setDragging} />}
+            {tab === 'Ledger' && <LedgerDrawer />}
+            {tab === 'Crew' && <CrewDrawer onPatrol={closeTab} />}
+            {tab === 'Show' && <ShowDrawer />}
+          </section>
+        )}
+        <nav className="placard bar">
+          <div className="status">
+            <b>{state.mode === 'sandbox' ? 'Sandbox' : money(state.cash)}</b>
+            <span aria-live="polite">{state.news}</span>
+          </div>
+          <div className="speeds">
+            {SPEEDS.map(([speed, label]) => (
+              <button key={speed} type="button" aria-pressed={state.speed === speed} onClick={() => game.setSpeed(speed)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="tabs">
+            {TABS.map((name) => (
+              <button key={name} type="button" aria-expanded={tab === name} aria-pressed={tab === name} onClick={() => setTab(tab === name ? null : name)}>
+                {name}
+              </button>
+            ))}
+          </div>
+        </nav>
+      </div>
     </>
   );
 }

@@ -1,47 +1,23 @@
 {
-  "status": "stub",
   "id": "world_tour",
   "title": "World Tour",
-  "years": [
-    1871,
-    1919
+  "years": [1871,1919],
+  "palette": {"primary":"#A04A2A","secondary":"#1F5C66","accent":"#D49A2A","paper":"#F0E4CC","glow":"#FFB347"},
+  "ordinances": [
+    {"id":"customs","name":"Port Customs Duty","summary":"Each port takes its share.","ticketTaxPct":12,"crowdPct":100}
   ],
-  "palette": [
-    "#1F5C66",
-    "#D49A2A",
-    "#A04A2A",
-    "#F0E4CC"
+  "weather": [
+    {"id":"fair","name":"Fair","weight":5,"crowdPct":100,"wearPct":100},
+    {"id":"rains","name":"Seasonal Rains","weight":2,"crowdPct":70,"wearPct":150},
+    {"id":"heat","name":"Great Heat","weight":2,"crowdPct":85,"wearPct":130}
   ],
+  "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
   "stops": [
-    {
-      "order": 1,
-      "id": "argentina",
-      "name": "Argentina"
-    },
-    {
-      "order": 2,
-      "id": "brazil",
-      "name": "Brazil"
-    },
-    {
-      "order": 3,
-      "id": "south_africa",
-      "name": "South Africa"
-    },
-    {
-      "order": 4,
-      "id": "egypt",
-      "name": "Egypt"
-    },
-    {
-      "order": 5,
-      "id": "india",
-      "name": "India"
-    },
-    {
-      "order": 6,
-      "id": "japan",
-      "name": "Japan"
-    }
+    {"order":1,"id":"argentina","name":"Argentina","palette":{"primary":"#2F5F8A","secondary":"#8A3B2A","accent":"#D49A2A","paper":"#EDE6D2","glow":"#FFB347"}},
+    {"order":2,"id":"brazil","name":"Brazil","palette":{"primary":"#2E6B45","secondary":"#1F5C66","accent":"#D4A62A","paper":"#F0E4CC","glow":"#FFB347"}},
+    {"order":3,"id":"south_africa","name":"South Africa","palette":{"primary":"#9A4A22","secondary":"#2F4A38","accent":"#C8902D","paper":"#E6D5B8","glow":"#FFB347"}},
+    {"order":4,"id":"egypt","name":"Egypt","palette":{"primary":"#1F5C66","secondary":"#8C5A1F","accent":"#D4AF5A","paper":"#EADFC0","glow":"#FFB347"}},
+    {"order":5,"id":"india","name":"India","palette":{"primary":"#A8323E","secondary":"#5B2A5E","accent":"#D98A2A","paper":"#F0E4CC","glow":"#FFB347"}},
+    {"order":6,"id":"japan","name":"Japan","palette":{"primary":"#9E2B25","secondary":"#23395B","accent":"#B8914A","paper":"#EDE8DA","glow":"#FFB347"}}
   ]
 }

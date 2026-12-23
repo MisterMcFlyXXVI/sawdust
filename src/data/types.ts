@@ -1,10 +1,36 @@
+export interface Palette {
+  primary: string;
+  secondary: string;
+  accent: string;
+  paper: string;
+  glow: string;
+}
+
+export interface Ordinance {
+  id: string;
+  name: string;
+  summary: string;
+  ticketTaxPct: number;
+  crowdPct: number;
+}
+
+export interface Weather {
+  id: string;
+  name: string;
+  weight: number;
+  crowdPct: number;
+  wearPct: number;
+}
+
 export interface Campaign {
-  status: string;
   id: string;
   title: string;
   years: number[];
-  palette: string[];
-  stops: { order: number; id: string; name: string }[];
+  palette: Palette;
+  ordinances: Ordinance[];
+  weather: Weather[];
+  assetKeys: Record<string, string>;
+  stops: { order: number; id: string; name: string; palette: Palette }[];
 }
 
 export interface Tier {
@@ -13,7 +39,32 @@ export interface Tier {
   name: string;
   /** "kerosene" (tiers 1-4) or "carbon_arc" (tiers 5-8). */
   lighting: string;
+  unlockReputation: number;
+  upgradeCost: number;
+  ticketPrice: number;
+  guestCap: number;
   prologueEvent?: string;
+}
+
+export interface Act {
+  id: string;
+  name: string;
+  tier: number;
+}
+
+export interface StructureType {
+  id: string;
+  name: string;
+  /** Footprint in grid tiles (square). */
+  size: number;
+  /** Drawn width in diorama units. */
+  width: number;
+  cost: number;
+  tier: number;
+  /** "show" | "ticket" | "concession" | "attraction" | "light" */
+  kind: string;
+  /** Stand-in art while no PNG is uploaded. */
+  fallback: string;
 }
 
 export interface Roustabout {
@@ -21,6 +72,7 @@ export interface Roustabout {
   name: string;
   duty: string;
   rig: string;
+  wagePerMinute: number;
 }
 
 export interface GameMode {
@@ -29,34 +81,21 @@ export interface GameMode {
   summary: string;
 }
 
-export interface SpriteSlot {
-  id: string;
-  /** Relative to public/assets/. */
-  path: string;
-  /** Position in diorama units; (0, 0) is the middle of the lot. */
-  x: number;
-  y: number;
-  /** On-screen height in diorama units; width follows the image. */
-  height: number;
-  anchor: number[];
-  /** Width of the contact shadow. */
-  shadow: number;
-  /** Sine-wave sway strength (0 = still). */
-  sway: number;
-  /** Built-in stand-in art while the PNG is missing. */
-  fallback?: string;
-}
-
-export interface RigSlot {
-  id: string;
-  x: number;
-  y: number;
-  height: number;
-  animation: string;
+export interface ImageSpec {
+  /** Paths under public/assets/ without extension, in priority order. */
+  sources: string[];
+  max?: number;
+  tile?: number;
+  mirror?: boolean;
 }
 
 export interface AssetManifest {
-  textures: { ground: string; paperGrain: string };
-  slots: SpriteSlot[];
-  rigs: RigSlot[];
+  images: Record<string, ImageSpec>;
+  rigs: string[];
+}
+
+/** Shape of public/assets/generated/index.json (written by scripts/process-art.mjs). */
+export interface GeneratedIndex {
+  images: Record<string, { file: string; data?: string } | undefined>;
+  rigs: Record<string, string | undefined>;
 }

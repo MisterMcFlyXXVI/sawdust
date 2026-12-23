@@ -1,11 +1,11 @@
-// Turns each folder in public/assets/rigs/ into a sprite sheet in public/assets/sprites/.
-// A rig is a set of same-size transparent PNG layers plus a rig.json that says how they move.
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+// Turns each rig with real art into a sprite sheet in public/assets/sprites/baked/.
+// Run after process-art.mjs. It never writes over anything you uploaded.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const RIGS = 'public/assets/rigs';
-const OUT = 'public/assets/sprites';
+const RIGS = 'public/assets/generated/rigs';
+const OUT = 'public/assets/sprites/baked';
 
 async function loadPart(dir, part, canvas) {
   const file = path.join(dir, part.file);
@@ -27,7 +27,7 @@ async function loadPart(dir, part, canvas) {
 function pose(part, animation, t) {
   const move = animation.parts[part.name] ?? {};
   const wave = Math.sin(2 * Math.PI * (t + (move.phase ?? 0)));
-  return { angle: (move.rotate ?? 0) * wave, dy: (move.bob ?? 0) * wave };
+  return { angle: (move.angle ?? 0) + (move.rotate ?? 0) * wave, dy: (move.bob ?? 0) * wave };
 }
 
 async function renderFrame(rig, parts, animation, t) {
@@ -43,13 +43,6 @@ async function renderFrame(rig, parts, animation, t) {
 async function bake(name) {
   const dir = path.join(RIGS, name);
   const rig = JSON.parse(await readFile(path.join(dir, 'rig.json'), 'utf8'));
-  // A rig folder with no art (or only some of it) is waiting for uploads, not broken.
-  const files = new Set(await readdir(dir));
-  const missing = rig.parts.map((part) => part.file).filter((file) => !files.has(file));
-  if (missing.length > 0) {
-    console.log(`Skipping ${name}: waiting for ${missing.join(', ')}`);
-    return;
-  }
   const parts = [];
   for (const part of rig.parts) parts.push(await loadPart(dir, part, rig.canvas));
 
@@ -89,6 +82,7 @@ async function bake(name) {
 }
 
 await mkdir(OUT, { recursive: true });
-const folders = (await readdir(RIGS, { withFileTypes: true })).filter((entry) => entry.isDirectory());
-if (folders.length === 0) console.log('No rigs to bake.');
-for (const folder of folders) await bake(folder.name);
+const index = JSON.parse(await readFile('public/assets/generated/index.json', 'utf8'));
+for (const [name, kind] of Object.entries(index.rigs)) {
+  if (kind !== 'silhouette') await bake(name);
+}

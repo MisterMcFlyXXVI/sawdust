@@ -1,4 +1,4 @@
-/** Stand-in tent and wagon, used ONLY until a PNG exists for the slot. */
+/** Stand-in art, used ONLY until an uploaded image exists. */
 import type { Texture } from 'pixi.js';
 import { PALETTE, rgba } from './palette';
 import { paint } from './textures';
@@ -225,4 +225,119 @@ export function wagonArt(): FallbackArt {
     wheel(ctx, -62, 36);
     wheel(ctx, 66, 29);
   });
+}
+
+/** A small peaked stall tent in two palette colours. */
+export function stallArt(cloth: string, trim: string): FallbackArt {
+  return art(220, 210, 190, 165, (ctx) => {
+    const wall = new Path2D();
+    wall.moveTo(-72, -78);
+    wall.lineTo(72, -78);
+    wall.lineTo(78, -6);
+    wall.quadraticCurveTo(0, 14, -78, -6);
+    wall.closePath();
+    shape(ctx, wall, PALETTE.newsprint);
+    hatch(ctx, wall, 0.6, 12, 0.3);
+    for (let i = 0; i < 6; i++) {
+      const a = -90 + i * 30;
+      const gore = new Path2D();
+      gore.moveTo(0, -160);
+      gore.lineTo(a, -76);
+      gore.quadraticCurveTo(a + 15, -60, a + 30, -76);
+      gore.closePath();
+      shape(ctx, gore, i % 2 ? PALETTE.cream : cloth);
+      if (i > 3) hatch(ctx, gore, 0.7, 8, 0.55);
+    }
+    const door = new Path2D();
+    door.moveTo(0, -60);
+    door.lineTo(-26, 3);
+    door.lineTo(26, 3);
+    door.closePath();
+    shape(ctx, door, PALETTE.prussian);
+    line(ctx, [[0, -160], [0, -182]], PALETTE.walnut, 4);
+    const flag = new Path2D();
+    flag.moveTo(0, -182);
+    flag.lineTo(34, -175);
+    flag.lineTo(0, -166);
+    flag.closePath();
+    shape(ctx, flag, trim, 1.5);
+  });
+}
+
+export function bannerArt(): FallbackArt {
+  return art(150, 190, 180, 165, (ctx) => {
+    for (const x of [-52, 52]) line(ctx, [[x, 4], [x, -168]], PALETTE.walnut, 6);
+    const cloth = new Path2D();
+    cloth.moveTo(-52, -160);
+    cloth.quadraticCurveTo(0, -146, 52, -160);
+    cloth.lineTo(48, -62);
+    cloth.quadraticCurveTo(0, -46, -48, -62);
+    cloth.closePath();
+    shape(ctx, cloth, PALETTE.cream);
+    hatch(ctx, cloth, 0.5, 11, 0.25);
+    const star = new Path2D();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const r = i % 2 ? 12 : 30;
+      star.lineTo(Math.cos(a) * r, -105 + Math.sin(a) * r);
+    }
+    star.closePath();
+    shape(ctx, star, PALETTE.vermilion);
+  });
+}
+
+export function lampArt(): FallbackArt {
+  return art(40, 90, 82, 76, (ctx) => {
+    line(ctx, [[0, 0], [0, -54]], PALETTE.walnut, 5);
+    const bowl = new Path2D('M-9 -52 H9 L6 -61 H-6 Z');
+    shape(ctx, bowl, PALETTE.ink, 1.5);
+    const flame = new Path2D();
+    flame.ellipse(0, -68, 5, 8, 0, 0, Math.PI * 2);
+    shape(ctx, flame, PALETTE.amber, 1.5);
+  });
+}
+
+export function stageArt(): FallbackArt {
+  return art(200, 170, 155, 140, (ctx) => {
+    const boards = new Path2D('M-80 -36 H80 L84 0 Q0 18 -84 0 Z');
+    shape(ctx, boards, PALETTE.walnut);
+    hatch(ctx, boards, 0.5, 9, 0.6);
+    for (const x of [-64, 64]) line(ctx, [[x, -36], [x, -124]], PALETTE.walnut, 6);
+    const drape = new Path2D('M-72 -130 H72 V-108 Q36 -90 0 -108 Q-36 -90 -72 -108 Z');
+    shape(ctx, drape, PALETTE.vermilion);
+    const crate = new Path2D('M-20 -62 H20 V-36 H-20 Z');
+    shape(ctx, crate, PALETTE.newsprint);
+    for (const x of [-10, 4]) {
+      const bottle = new Path2D(`M${x} -62 v-14 h2 v-6 h4 v6 h2 v14 Z`);
+      shape(ctx, bottle, PALETTE.teal, 1.5);
+    }
+  });
+}
+
+/** Six ink-and-wash townsfolk, facing right. */
+export function crowdArt(): FallbackArt[] {
+  const looks = [
+    [PALETTE.walnut, 'bowler'], [PALETTE.teal, 'bonnet'], [PALETTE.prussian, 'topper'],
+    [PALETTE.vermilion, 'bonnet'], ['#8A6A45', 'bowler'], ['#6E5A7A', 'bonnet'],
+  ] as const;
+  return looks.map(([coat, hat]) =>
+    art(60, 104, 100, 92, (ctx) => {
+      const body = new Path2D(
+        hat === 'bonnet'
+          ? 'M-9 -62 Q0 -68 9 -62 L12 -42 Q24 -14 22 0 H-22 Q-20 -18 -10 -42 Z'
+          : 'M-13 -60 Q0 -68 12 -60 L15 -28 L-15 -28 Z',
+      );
+      if (hat !== 'bonnet') {
+        for (const x of [-10, 1]) shape(ctx, new Path2D(`M${x} -30 h9 v27 h5 v4 h-14 Z`), PALETTE.ink, 1.5);
+      }
+      shape(ctx, body, coat);
+      hatch(ctx, body, 0.5, 6, 0.5);
+      const face = new Path2D();
+      face.ellipse(1, -73, 8, 10, 0, 0, Math.PI * 2);
+      shape(ctx, face, PALETTE.newsprint, 1.8);
+      if (hat === 'bowler') shape(ctx, new Path2D('M-14 -78 H16 Q10 -80 10 -82 Q9 -94 1 -94 Q-8 -94 -8 -82 Q-9 -79 -14 -78 Z'), PALETTE.ink, 1.5);
+      else if (hat === 'topper') shape(ctx, new Path2D('M-13 -79 H15 L9 -81 V-98 H-7 V-81 Z'), PALETTE.ink, 1.5);
+      else shape(ctx, new Path2D('M-10 -68 Q-18 -90 2 -88 Q16 -87 12 -76 Q2 -84 -4 -78 Q-6 -70 -10 -68 Z'), coat, 1.8);
+    }),
+  );
 }

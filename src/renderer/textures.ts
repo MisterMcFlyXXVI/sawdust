@@ -103,7 +103,8 @@ export function vignette(): Texture {
 /** Where the ground texture sits, in diorama units. */
 export const GROUND = { x: -1300, y: -110, width: 2600, height: 1300 };
 
-export function dirtGround(): Texture {
+/** @param painted false = ruts only, to lay over an uploaded dirt tile. */
+export function dirtGround(painted = true): Texture {
   const random = seeded(1871);
   return paint(GROUND.width, GROUND.height, (ctx) => {
     ctx.translate(-GROUND.x, -GROUND.y);
@@ -111,10 +112,10 @@ export function dirtGround(): Texture {
     base.addColorStop(0, '#8A6A45');
     base.addColorStop(1, '#A98558');
     ctx.fillStyle = base;
-    ctx.fillRect(GROUND.x, GROUND.y, GROUND.width, GROUND.height);
+    if (painted) ctx.fillRect(GROUND.x, GROUND.y, GROUND.width, GROUND.height);
 
     // Trampled mottling, then sawdust flecks.
-    for (let i = 0; i < 1400; i++) {
+    for (let i = 0; i < (painted ? 1400 : 0); i++) {
       ctx.fillStyle = rgba(random() > 0.5 ? PALETTE.walnut : PALETTE.newsprint, 0.04 + random() * 0.08);
       ctx.beginPath();
       ctx.ellipse(
@@ -129,7 +130,7 @@ export function dirtGround(): Texture {
       ctx.fill();
     }
     ctx.lineWidth = 1.4;
-    for (let i = 0; i < 6000; i++) {
+    for (let i = 0; i < (painted ? 6000 : 0); i++) {
       const x = GROUND.x + random() * GROUND.width;
       const y = GROUND.y + random() * GROUND.height;
       ctx.strokeStyle = rgba(random() > 0.35 ? PALETTE.gold : PALETTE.ink, 0.35);

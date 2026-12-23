@@ -1,0 +1,242 @@
+/** Holds the live game and every player action. The HUD subscribes; the renderer reads. */
+import { campaigns, tiers } from '../data';
+import { covers, fits, GATE, typeOf } from './grid';
+import { beside, findPath } from './pathfinding';
+import { DOORS_SECONDS, simulationTick } from './simulationTick';
+import { newGame } from './state';
+import type { GameState, GridPoint, Placed } from './types';
+
+export interface Placement {
+  type: string;
+  /** Set when moving something already on the lot. */
+  movingId?: number;
+  cell: GridPoint | null;
+}
+
+export class GameStore {
+  readonly state: GameState = newGame();
+  placement: Placement | null = null;
+  selectedId: number | null = null;
+  selectedRole: string | null = null;
+  /** When true, the next tap on the lot sets the selected crew's patrol zone. */
+  settingPatrol = false;
+  /** Set by the renderer: converts a screen point to a grid cell. */
+  cellAt: (clientX: number, clientY: number) => GridPoint | null = () => null;
+
+  private version = 0;
+  private sinceEmit = 0;
+  private readonly listeners = new Set<() => void>();
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+  getVersion = () => this.version;
+
+  emit(): void {
+    this.version++;
+    for (const listener of this.listeners) listener();
+  }
+
+  /** Called every frame; the HUD is refreshed four times a second. */
+  advance(realSeconds: number): void {
+    simulationTick(this.state, realSeconds * this.state.speed);
+    this.sinceEmit += realSeconds;
+    if (this.sinceEmit >= 0.25) {
+      this.sinceEmit = 0;
+      this.emit();
+    }
+  }
+
+  private change(mutate: () => void): void {
+    mutate();
+    this.emit();
+  }
+
+  setSpeed(speed: 0 | 1 | 2) {
+    this.change(() => (this.state.speed = speed));
+  }
+
+  // ---------- building ----------
+  canAfford(type: string): boolean {
+    return this.state.mode === 'sandbox' || this.state.cash >= typeOf(type).cost;
+  }
+
+  /** Top-left tile so the footprint is centred under the finger. */
+  private origin(type: string, cell: GridPoint): GridPoint {
+    const shift = Math.floor(typeOf(type).size / 2);
+    return { col: cell.col - shift, row: cell.row - shift };
+  }
+
+  placementValid(): boolean {
+    const p = this.placement;
+    if (!p?.cell) return false;
+    const { col, row } = this.origin(p.type, p.cell);
+    const paid = p.movingId !== undefined || this.canAfford(p.type);
+    return paid && fits(this.state.structures, p.type, col, row, p.movingId);
+  }
+
+  placementOrigin(): GridPoint | null {
+    return this.placement?.cell ? this.origin(this.placement.type, this.placement.cell) : null;
+  }
+
+  startPlacing(type: string | null) {
+    this.change(() => {
+      this.placement = type ? { type, cell: null } : null;
+      this.selectedId = null;
+      this.settingPatrol = false;
+    });
+  }
+
+  hover(clientX: number, clientY: number) {
+    if (this.placement) this.placement.cell = this.cellAt(clientX, clientY);
+  }
+
+  /** Places at the hovered cell; keeps the tool selected if the spot is bad. */
+  drop(): boolean {
+    const p = this.placement;
+    const origin = this.placementOrigin();
+    if (!p || !origin || !this.placementValid()) {
+      if (p?.movingId !== undefined) this.placement = null;
+      else if (p) p.cell = null;
+      this.state.news = 'No room there.';
+      this.emit();
+      return false;
+    }
+    const s = this.state;
+    const moving = s.structures.find((b) => b.id === p.movingId);
+    if (moving) Object.assign(moving, origin);
+    else {
+      s.structures.push({ id: s.nextId++, type: p.type, ...origin });
+      if (s.mode !== 'sandbox') s.cash -= typeOf(p.type).cost;
+    }
+    this.placement = null;
+    this.reroute();
+    s.news = moving ? `${typeOf(p.type).name} moved.` : `${typeOf(p.type).name} is up.`;
+    this.emit();
+    return true;
+  }
+
+  /** Paths are stale once the lot changes. */
+  private reroute() {
+    const s = this.state;
+    const gate = (p: GridPoint) => p.col === GATE.col && p.row === GATE.row;
+    for (const crew of s.crew) crew.path = [];
+    for (const guest of s.guests) {
+      guest.state = 'leaving';
+      guest.path = findPath(s.structures, { col: guest.x, row: guest.y }, gate) ?? [];
+    }
+  }
+
+  structureAt(cell: GridPoint): Placed | undefined {
+    return this.state.structures.find((s) => covers(s, cell.col, cell.row));
+  }
+
+  select(id: number | null) {
+    this.change(() => (this.selectedId = id));
+  }
+
+  sell(id: number) {
+    this.change(() => {
+      const s = this.state;
+      const found = s.structures.find((b) => b.id === id);
+      if (!found) return;
+      s.structures = s.structures.filter((b) => b !== found);
+      if (s.mode !== 'sandbox') s.cash += typeOf(found.type).cost / 2;
+      this.selectedId = null;
+      this.reroute();
+    });
+  }
+
+  // ---------- crew and acts ----------
+  selectRole(role: string | null) {
+    this.change(() => {
+      this.selectedRole = role;
+      this.settingPatrol = false;
+    });
+  }
+
+  askPatrol() {
+    this.change(() => (this.settingPatrol = !this.settingPatrol));
+  }
+
+  setPatrol(cell: GridPoint) {
+    this.change(() => {
+      const crew = this.state.crew.find((c) => c.role === this.selectedRole);
+      if (crew) {
+        crew.zone = { ...cell, radius: crew.zone.radius };
+        const target = this.structureAt(cell);
+        crew.path = findPath(this.state.structures, { col: crew.x, row: crew.y },
+          target ? beside(target) : (p) => p.col === cell.col && p.row === cell.row) ?? [];
+      }
+      this.settingPatrol = false;
+    });
+  }
+
+  setAct(actId: string) {
+    this.change(() => (this.state.show.actId = actId));
+  }
+
+  // ---------- outfit ----------
+  canAdvance(): boolean {
+    const next = tiers[this.state.tier];
+    return !!next && this.state.reputation >= next.unlockReputation && this.state.cash >= next.upgradeCost;
+  }
+
+  advanceTier() {
+    if (!this.canAdvance()) return;
+    this.change(() => {
+      const next = tiers[this.state.tier]!;
+      this.state.tier = next.tier;
+      this.state.cash -= next.upgradeCost;
+      this.state.news = `Now playing: ${next.name}!`;
+    });
+  }
+
+  /** Sandbox only. */
+  setTier(tier: number) {
+    if (this.state.mode === 'sandbox') this.change(() => (this.state.tier = tier));
+  }
+
+  setMode(mode: string) {
+    this.change(() => {
+      const s = this.state;
+      s.mode = mode;
+      s.guests = [];
+      s.ruckus = null;
+      s.litter = [];
+      s.show.phase = 'doors';
+      s.show.timer = DOORS_SECONDS;
+    });
+  }
+
+  setCampaign(campaignId: string, stopIndex = 0) {
+    this.change(() => {
+      const campaign = campaigns.find((c) => c.id === campaignId);
+      if (!campaign) return;
+      this.state.campaignId = campaignId;
+      this.state.stopIndex = stopIndex;
+      this.state.weatherId = campaign.weather[0]?.id ?? '';
+      this.state.news = `The show crosses to ${campaign.stops[stopIndex]?.name ?? campaign.title}.`;
+    });
+  }
+
+  startPrologue() {
+    this.change(() => {
+      const s = this.state;
+      if (s.prologue > 0) return;
+      s.prologue = 6;
+      s.speed = s.speed || 1;
+      s.ruckus = null;
+      s.news = 'Fire! The big top is burning!';
+      this.placement = null;
+      this.selectedId = null;
+      for (const guest of s.guests) {
+        guest.state = 'leaving';
+        guest.path = findPath(s.structures, { col: guest.x, row: guest.y }, (p) => p.col === GATE.col && p.row === GATE.row) ?? [];
+      }
+    });
+  }
+}
+
+export const game = new GameStore();

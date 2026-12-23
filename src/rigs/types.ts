@@ -6,6 +6,9 @@ export interface RigPart {
 }
 
 export interface PartMotion {
+  /** Fixed lean in degrees, for poses such as a raised arm. */
+  angle?: number;
+  /** Swing amplitude in degrees. */
   rotate?: number;
   bob?: number;
   phase?: number;

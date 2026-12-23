@@ -1,17 +1,5 @@
 [
-  {
-    "id": "campaigns",
-    "name": "Campaigns",
-    "summary": "Story routes by country and era."
-  },
-  {
-    "id": "winter_quarters",
-    "name": "Winter Quarters",
-    "summary": "Repair, train and plan between seasons."
-  },
-  {
-    "id": "sandbox",
-    "name": "Sandbox",
-    "summary": "Build freely."
-  }
+  {"id":"campaigns","name":"Campaign Tour","summary":"Sell tickets, raise your tier, tour a country."},
+  {"id":"winter_quarters","name":"Permanent Winter Quarters","summary":"No crowds. Repair and rebuild at half wages."},
+  {"id":"sandbox","name":"Sandbox","summary":"Unlimited money, every tier open."}
 ]

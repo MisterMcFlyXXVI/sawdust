@@ -72,57 +72,66 @@ The built-in tent, wagon and lamp posts are stand-ins until real art arrives.
 
 ## Delivering art
 
-All art must be a **real PNG**, with a transparent background unless it is a
-texture. Names are lowercase and must match exactly. Save from the iPhone
-**Files** app, because Photos can convert images.
+Upload from the iPhone to the folders below. **PNG, JPG and JPEG all work**, in
+any letter case. For anything that is not a texture, use a flat **magenta
+`#FF00FF`** background (or a transparent PNG). The build removes the magenta and
+trims the empty space. A PNG wins over a JPEG of the same name.
 
-### Single pictures and banners
+### Your uploads are never overwritten
 
-| Upload to                                  | Replaces          |
-| ------------------------------------------ | ----------------- |
-| `public/assets/sprites/big_top.png`        | Stand-in tent     |
-| `public/assets/sprites/wagon.png`          | Stand-in wagon    |
-| `public/assets/sprites/lamp_post.png`      | Lamp posts        |
-| `public/assets/sprites/ticket_booth.png`   | (new, left side)  |
-| `public/assets/banners/main_banner.png`    | (new, sways)      |
-| `public/assets/textures/ground_dirt.png`   | Ground (tiles)    |
-| `public/assets/textures/paper_grain.png`   | Paper grain (tiles) |
+| Folder | Who writes it |
+| ------ | ------------- |
+| `public/assets/sprites/`, `textures/`, `banners/`, `rigs/` | You only |
+| `public/assets/sprites/baked/` | The sprite bakers |
+| `public/assets/generated/` | The build (not stored in GitHub) |
 
-Trim empty space around a picture: its bottom edge is where it touches the
-ground. Size, position, sway and shadow are set in `src/data/assets.json`.
+Your upload always wins over a baked render of the same name.
 
-### Spritesheets
+### Pictures
 
-A looping sheet is a PNG plus a `.json` with the same name, read left to right,
-top to bottom:
+| Upload as (extension may differ)         | Used for |
+| ---------------------------------------- | -------- |
+| `public/assets/sprites/big_top.png`      | Big top |
+| `public/assets/sprites/wagon.png`        | Show wagon |
+| `public/assets/sprites/booth_ticket.png` | Ticket booth |
+| `public/assets/sprites/lamp_post.png`    | Lamp post |
+| `public/assets/sprites/medicine_stage.png` | Medicine stage |
+| `public/assets/banners/main_banner.png`  | Midway banner |
+| `public/assets/sprites/sideshow_tent.png` | Sideshow tent |
+| `public/assets/sprites/rail_car.png`     | Rail car |
+| `public/assets/sprites/concert_tent.png` | Concert tent |
+| `public/assets/sprites/menagerie.png`    | Menagerie tent |
+| `public/assets/textures/ground_dirt_tile.png` | Ground |
+| `public/assets/textures/paper_grain.png` | Paper grain |
+
+Draw buildings in isometric view. The list the build reads is
+`src/data/assets.json`; sizes and footprints are in `src/data/structures.json`.
+
+### Characters: one sheet per role
+
+Upload `sheet.png` to `public/assets/rigs/<role>/`, where the role is
+`ringmaster`, `sweeper`, `rigger`, `canvas_crew` or `bouncer`.
+
+An exploded flat-lay on magenta, **3 columns by 2 rows**, parts not touching and
+each inside its own cell:
+
+| Top row    | head      | torso     | arm_front |
+| ---------- | --------- | --------- | --------- |
+| Bottom row | arm_back  | leg_front | leg_back  |
+
+The character faces right. Arms and legs hang straight down, with the joint at
+the top. The build cuts the sheet into six 512 x 512 layers, finds the joints
+and stands the figure on y = 480. A role with no art shows a silhouette.
+
+Movements (`idle`, `walk`, `work`) are in each folder's `rig.json`.
+
+### Spritesheets and 3D models
+
+A looping spritesheet is an image plus a `.json` of the same name:
 
 ```json
 { "frameWidth": 512, "frameHeight": 512, "frames": 12, "columns": 4, "fps": 12 }
 ```
 
-### 3D models (Blender bakes them for you)
-
-Upload `.glb` or `.blend` files to `art/models/`. GitHub renders a 12-frame
-isometric loop into `public/assets/sprites/<name>.png`. So `big_top.glb` fills
-the tent slot. A `.glb` should be self-contained. A model with no animation gets
-a gentle sway.
-
-### Skeletal rigs (roustabouts)
-
-Upload six layers into `public/assets/rigs/<role>/`, where the role is
-`sweeper`, `rigger`, `canvas_crew` or `bouncer`. A character appears once all
-six are present.
-
-- Every layer is exactly **512 x 512**, drawn where it sits on the whole figure.
-- The character faces **right**. Feet rest at y = 480, centred on x = 256.
-
-| File (back to front) | Joint (x, y) |
-| -------------------- | ------------ |
-| `arm_back.png`       | 236, 250     |
-| `leg_back.png`       | 236, 370     |
-| `leg_front.png`      | 284, 370     |
-| `torso.png`          | 256, 370     |
-| `head.png`           | 260, 224     |
-| `arm_front.png`      | 280, 250     |
-
-Joints and movement are set in each folder's `rig.json`.
+Or upload `.glb` or `.blend` files to `art/models/` and GitHub renders the loop
+into `public/assets/sprites/baked/`.

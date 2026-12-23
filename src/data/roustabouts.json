@@ -1,26 +1,7 @@
 [
-  {
-    "id": "sweeper",
-    "name": "Sweeper",
-    "duty": "Keeps the grounds clear of litter and sawdust.",
-    "rig": "sweeper"
-  },
-  {
-    "id": "rigger",
-    "name": "Rigger",
-    "duty": "Raises poles, lines and aerial gear.",
-    "rig": "rigger"
-  },
-  {
-    "id": "canvas_crew",
-    "name": "Canvas Crew",
-    "duty": "Pitches, patches and strikes the tents.",
-    "rig": "canvas_crew"
-  },
-  {
-    "id": "bouncer",
-    "name": "Bouncer",
-    "duty": "Keeps the peace at the gate.",
-    "rig": "bouncer"
-  }
+  {"id":"ringmaster","name":"Ringmaster","duty":"Calls the crowd and runs the programme.","rig":"ringmaster","wagePerMinute":2},
+  {"id":"sweeper","name":"Sweeper","duty":"Keeps the grounds clear of litter.","rig":"sweeper","wagePerMinute":0.5},
+  {"id":"rigger","name":"Rigger","duty":"Keeps poles, lines and aerial gear ready.","rig":"rigger","wagePerMinute":1.5},
+  {"id":"canvas_crew","name":"Canvas Crew","duty":"Pitches and patches the tents.","rig":"canvas_crew","wagePerMinute":1},
+  {"id":"bouncer","name":"Bouncer","duty":"Answers a Hey, Rube!","rig":"bouncer","wagePerMinute":1}
 ]
