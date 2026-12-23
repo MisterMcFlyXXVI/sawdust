@@ -1,18 +1,23 @@
-# Sawdust
+# Sawdust: The Most Magnificent Show
 
-A small 2D browser game starter: Vite, TypeScript and a canvas. Tap to walk.
+A mobile-first circus building game, 1871-1919. React, TypeScript, Vite and
+PixiJS. Pass 1 is the scaffold and one animated diorama.
 
-## Changing the art (no computer needed)
+Art rules and upload paths are in [ART_BIBLE.md](ART_BIBLE.md).
 
-1. Read [ART_BIBLE.md](ART_BIBLE.md) for sizes and file names.
-2. Open `public/assets/rigs/hero/` on github.com.
-3. Choose **Add file > Upload files**, add your PNGs, and commit to `main`.
-4. The sprites are re-baked and the site redeploys.
+## Where things live
+
+| Path              | Contents                                      |
+| ----------------- | --------------------------------------------- |
+| `src/data/`       | Campaigns, tiers, roustabouts, modes, asset manifest (JSON) |
+| `src/renderer/`   | Four-layer diorama                            |
+| `src/rigs/`       | Skeletal rig system                           |
+| `src/engine/`     | Stubs for the future simulation               |
+| `src/ui/`         | HUD                                           |
+| `public/assets/`  | Uploaded art                                  |
+| `art/models/`     | 3D models for Blender to render               |
+| `scripts/`        | Sprite bakers and asset indexer               |
 
 ## Commands
 
-| Command           | What it does                      |
-| ----------------- | --------------------------------- |
-| `npm run dev`     | Bake sprites, start a local server |
-| `npm run bake`    | Rebuild the sprite sheets         |
-| `npm run build`   | Bake, type-check and build        |
+`npm run dev` to work locally, `npm run build` to check and build.

@@ -1,0 +1,35 @@
+{
+  "canvas": 512,
+  "frameSize": 256,
+  "parts": [
+    { "name": "arm_back", "file": "arm_back.png", "pivot": [236, 250] },
+    { "name": "leg_back", "file": "leg_back.png", "pivot": [236, 370] },
+    { "name": "leg_front", "file": "leg_front.png", "pivot": [284, 370] },
+    { "name": "torso", "file": "torso.png", "pivot": [256, 370] },
+    { "name": "head", "file": "head.png", "pivot": [260, 224] },
+    { "name": "arm_front", "file": "arm_front.png", "pivot": [280, 250] }
+  ],
+  "animations": {
+    "idle": {
+      "frames": 8,
+      "fps": 8,
+      "parts": {
+        "torso": { "bob": 4 },
+        "head": { "bob": 6 },
+        "arm_front": { "bob": 4, "rotate": 3 },
+        "arm_back": { "bob": 4, "rotate": -3 }
+      }
+    },
+    "walk": {
+      "frames": 8,
+      "fps": 12,
+      "parts": {
+        "leg_front": { "rotate": 24 },
+        "leg_back": { "rotate": -24 },
+        "arm_front": { "rotate": -22 },
+        "arm_back": { "rotate": 22 },
+        "head": { "rotate": 2 }
+      }
+    }
+  }
+}

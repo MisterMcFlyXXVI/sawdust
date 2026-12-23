@@ -1,0 +1,16 @@
+{
+  "status": "stub",
+  "id": "america",
+  "title": "The American Circus",
+  "years": [
+    1871,
+    1919
+  ],
+  "palette": [
+    "#9E2B25",
+    "#1F5C66",
+    "#D49A2A",
+    "#F0E4CC"
+  ],
+  "stops": []
+}

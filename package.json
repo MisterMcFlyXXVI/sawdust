@@ -1,22 +1,32 @@
 {
   "name": "sawdust",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "description": "Sawdust: The Most Magnificent Show",
   "type": "module",
   "engines": {
     "node": "22.x"
   },
   "scripts": {
-    "dev": "npm run bake && vite",
+    "dev": "npm run bake && npm run assets && vite",
     "bake": "node scripts/bake-sprites.mjs",
+    "assets": "node scripts/index-assets.mjs",
     "typecheck": "tsc --noEmit",
-    "build": "npm run bake && npm run typecheck && vite build",
+    "build": "npm run bake && npm run assets && npm run typecheck && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/lora": "5.3.1",
+    "@fontsource/rye": "5.3.1",
+    "pixi.js": "8.24.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "sharp": "0.35.6"
   },
   "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
     "typescript": "7.1.2",
     "vite": "8.4.5"
   }

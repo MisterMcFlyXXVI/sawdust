@@ -1,0 +1,47 @@
+{
+  "status": "stub",
+  "id": "world_tour",
+  "title": "World Tour",
+  "years": [
+    1871,
+    1919
+  ],
+  "palette": [
+    "#1F5C66",
+    "#D49A2A",
+    "#A04A2A",
+    "#F0E4CC"
+  ],
+  "stops": [
+    {
+      "order": 1,
+      "id": "argentina",
+      "name": "Argentina"
+    },
+    {
+      "order": 2,
+      "id": "brazil",
+      "name": "Brazil"
+    },
+    {
+      "order": 3,
+      "id": "south_africa",
+      "name": "South Africa"
+    },
+    {
+      "order": 4,
+      "id": "egypt",
+      "name": "Egypt"
+    },
+    {
+      "order": 5,
+      "id": "india",
+      "name": "India"
+    },
+    {
+      "order": 6,
+      "id": "japan",
+      "name": "Japan"
+    }
+  ]
+}

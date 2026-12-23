@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - 'public/assets/rigs/**'
+      - 'art/models/**'
       - 'scripts/bake-sprites.mjs'
+      - 'scripts/bpy/**'
       - '.github/workflows/bake-sprites.yml'
   workflow_dispatch:
 
@@ -38,6 +40,45 @@ jobs:
             echo "Sprites already up to date."
           else
             git commit -m "chore: bake sprites"
+            git pull --rebase
+            git push
+          fi
+
+  blender:
+    needs: bake
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Look for 3D models
+        id: models
+        run: |
+          count=$(find art/models -type f \( -iname '*.glb' -o -iname '*.gltf' -o -iname '*.blend' \) | wc -l)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v6
+        if: steps.models.outputs.count != '0'
+        with:
+          python-version: '3.13'
+      - name: Install headless Blender (bpy)
+        if: steps.models.outputs.count != '0'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libgl1 libegl1
+          pip install bpy==5.2.6
+      - name: Render spritesheets
+        if: steps.models.outputs.count != '0'
+        run: python scripts/bpy/bake_spritesheet.py
+      - name: Commit rendered sheets
+        if: steps.models.outputs.count != '0'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/assets/sprites
+          if git diff --cached --quiet; then
+            echo "Renders already up to date."
+          else
+            git commit -m "chore: render Blender spritesheets"
             git pull --rebase
             git push
           fi

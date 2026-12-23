@@ -1,0 +1,92 @@
+{
+  "textures": {
+    "ground": "textures/ground_dirt.png",
+    "paperGrain": "textures/paper_grain.png"
+  },
+  "slots": [
+    {
+      "id": "big_top",
+      "path": "sprites/big_top.png",
+      "x": -20,
+      "y": 40,
+      "height": 330,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "shadow": 230,
+      "sway": 0.006,
+      "fallback": "tent"
+    },
+    {
+      "id": "wagon",
+      "path": "sprites/wagon.png",
+      "x": 255,
+      "y": 135,
+      "height": 165,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "shadow": 115,
+      "sway": 0,
+      "fallback": "wagon"
+    },
+    {
+      "id": "ticket_booth",
+      "path": "sprites/ticket_booth.png",
+      "x": -270,
+      "y": 170,
+      "height": 150,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "shadow": 60,
+      "sway": 0
+    },
+    {
+      "id": "banner",
+      "path": "banners/main_banner.png",
+      "x": -300,
+      "y": 70,
+      "height": 140,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "shadow": 50,
+      "sway": 0.03
+    }
+  ],
+  "rigs": [
+    {
+      "id": "sweeper",
+      "x": -165,
+      "y": 140,
+      "height": 110,
+      "animation": "idle"
+    },
+    {
+      "id": "rigger",
+      "x": 110,
+      "y": 165,
+      "height": 110,
+      "animation": "idle"
+    },
+    {
+      "id": "canvas_crew",
+      "x": 185,
+      "y": 75,
+      "height": 110,
+      "animation": "idle"
+    },
+    {
+      "id": "bouncer",
+      "x": -75,
+      "y": 75,
+      "height": 110,
+      "animation": "idle"
+    }
+  ]
+}

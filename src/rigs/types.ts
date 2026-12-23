@@ -1,0 +1,26 @@
+export interface RigPart {
+  name: string;
+  file: string;
+  /** Joint the part rotates around, in canvas pixels. */
+  pivot: number[];
+}
+
+export interface PartMotion {
+  rotate?: number;
+  bob?: number;
+  phase?: number;
+}
+
+export interface RigAnimation {
+  frames: number;
+  fps: number;
+  parts: Record<string, PartMotion | undefined>;
+}
+
+/** Shape of public/assets/rigs/<name>/rig.json. */
+export interface RigDefinition {
+  canvas: number;
+  frameSize: number;
+  parts: RigPart[];
+  animations: Record<string, RigAnimation | undefined>;
+}

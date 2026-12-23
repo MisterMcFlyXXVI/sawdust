@@ -1,0 +1,26 @@
+[
+  {
+    "id": "sweeper",
+    "name": "Sweeper",
+    "duty": "Keeps the grounds clear of litter and sawdust.",
+    "rig": "sweeper"
+  },
+  {
+    "id": "rigger",
+    "name": "Rigger",
+    "duty": "Raises poles, lines and aerial gear.",
+    "rig": "rigger"
+  },
+  {
+    "id": "canvas_crew",
+    "name": "Canvas Crew",
+    "duty": "Pitches, patches and strikes the tents.",
+    "rig": "canvas_crew"
+  },
+  {
+    "id": "bouncer",
+    "name": "Bouncer",
+    "duty": "Keeps the peace at the gate.",
+    "rig": "bouncer"
+  }
+]

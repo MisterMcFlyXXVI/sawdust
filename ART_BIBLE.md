@@ -1,54 +1,128 @@
-# Sawdust Art Bible
+# Sawdust: The Most Magnificent Show
+## Art Bible
 
-The **file rules** are required: the baker rejects art that breaks the size, PNG
-or transparency rules. The **look** section is a starting suggestion to change.
+## Setting
 
-## File rules (required)
+The Golden Age of the American Circus, **1871-1919**. Four European campaigns
+(France, Germany, Russia, Italy) and a six-stop World Tour: Argentina, Brazil,
+South Africa, Egypt, India, Japan.
 
-- Real PNG with a transparent background. No JPEG or HEIC.
-- Every part is exactly **512 x 512**, even a small one like an arm.
-- Draw each part where it sits on the finished character. Stacking all the layers
-  must show the whole character, standing.
-- File names are lowercase with underscores, matching `rig.json` exactly.
-- The character **faces right**. The game mirrors it for walking left.
-- Feet touch the line at **y = 480** (32 px above the bottom edge), centred on x = 256.
+## Art style: "Grounded Lithograph"
 
-## Parts for `public/assets/rigs/hero/`
+- Strobridge-style Victorian circus poster ink linework.
+- Cross-hatched Prussian blue shadows.
+- Realistic wooden wagon and canvas proportions.
+- A subtle warm newsprint paper grain over everything, 5-8% opacity (game uses 6%).
 
-Listed from back to front. A pivot is the joint the part rotates around, in
-pixels from the top-left corner.
+## Core American palette
 
-| File            | Pivot (x, y) | What it is       |
-| --------------- | ------------ | ---------------- |
-| `arm_back.png`  | 236, 250     | Far arm          |
-| `leg_back.png`  | 236, 370     | Far leg          |
-| `leg_front.png` | 284, 370     | Near leg         |
-| `torso.png`     | 256, 370     | Body             |
-| `head.png`      | 260, 224     | Head and hat     |
-| `arm_front.png` | 280, 250     | Near arm         |
+| Name                      | Hex       |
+| ------------------------- | --------- |
+| Cream Canvas              | `#F0E4CC` |
+| Aged Newsprint / Grain    | `#E6D5B8` |
+| Vermilion / Crimson       | `#9E2B25` |
+| Peacock / Prussian Teal   | `#1F5C66` |
+| Marigold / Antique Gold   | `#D49A2A` |
+| Oiled Walnut Wood         | `#4A3222` |
+| Prussian Blue Shadow      | `#1B2838` |
+| Charcoal Ink Black        | `#1E1A18` |
+| Kerosene Amber Glow       | `#FFB347` |
+| Carbon-Arc Searchlight    | `#FFF4D6` |
 
-Draw the rounded end of each limb slightly past its joint, so no gap opens when
-it swings. If your joints land elsewhere, change the pivots in `rig.json`.
+## Regional palette swaps (first draft)
 
-## Adding a new character
+Each swaps the four leading colours. Ink, shadow and light colours stay the same.
+The values the game reads are in `src/data/campaigns/`.
 
-Make `public/assets/rigs/<name>/` holding the part PNGs and a `rig.json` (copy
-the hero's). The baker writes `public/assets/sprites/<name>.png` and `.json`.
-To show it in the game, load it by name in `src/main.ts`.
+| Campaign   | Swaps                                              | Mood                           |
+| ---------- | -------------------------------------------------- | ------------------------------ |
+| France     | `#27406B` `#A8323E` `#E8DCC0` `#C79A3B`            | Ultramarine and rose poster    |
+| Germany    | `#2F4A38` `#7A2E22` `#E3D3B0` `#B8862E`            | Forest green and oxblood       |
+| Russia     | `#8C1F1F` `#23395B` `#EADFC8` `#C8952D`            | Deep red, midnight blue, gilt  |
+| Italy      | `#3E6B4A` `#B4472E` `#EFE2C4` `#D08C2F`            | Olive and terracotta           |
+| World Tour | `#1F5C66` `#D49A2A` `#A04A2A` `#F0E4CC`            | Travel-poster teal and saffron |
 
-Never edit `public/assets/sprites/` by hand. It is overwritten on every bake.
+## Lighting
 
-## The look (suggested, not final)
+- **Tiers 1-4:** flickering kerosene oil lamps and calcium-flare torches.
+- **Tiers 5-8:** carbon-arc searchlights and Edison string bulbs.
+- **Ramp:** Day, then Crimson Dusk, then Midnight Prussian Show.
+- **Burning Canvas Fire:** fast amber-to-crimson flicker with rising embers
+  (the Tier 8 prologue).
 
-- Chunky, readable shapes that still work on a phone screen.
-- Dark outline, about 6 px at 512 size.
-- Flat colour with at most one shadow tone. No gradients.
+The Pass 1 diorama is a preview: it shows kerosene lamps and arc beams together.
 
-| Use     | Colour    |
-| ------- | --------- |
-| Outline | `#2b211c` |
-| Sawdust | `#c9a06a` |
-| Skin    | `#e0b07a` |
-| Flannel | `#b5462f` |
-| Moss    | `#3f6b4f` |
-| Cream   | `#f3e6d0` |
+## Typography
+
+- Display headers: **Rye** (Victorian woodblock).
+- Reading text: **Lora** (broadsheet serif).
+
+Both are bundled with the game.
+
+## Strict bans
+
+- No pure black (`#000000`) and no pure white (`#FFFFFF`).
+- No emojis.
+- No raw HTML default borders.
+- No flat rectangles, circles or system sans-serif fonts as final visuals.
+
+The built-in tent, wagon and lamp posts are stand-ins until real art arrives.
+
+---
+
+## Delivering art
+
+All art must be a **real PNG**, with a transparent background unless it is a
+texture. Names are lowercase and must match exactly. Save from the iPhone
+**Files** app, because Photos can convert images.
+
+### Single pictures and banners
+
+| Upload to                                  | Replaces          |
+| ------------------------------------------ | ----------------- |
+| `public/assets/sprites/big_top.png`        | Stand-in tent     |
+| `public/assets/sprites/wagon.png`          | Stand-in wagon    |
+| `public/assets/sprites/lamp_post.png`      | Lamp posts        |
+| `public/assets/sprites/ticket_booth.png`   | (new, left side)  |
+| `public/assets/banners/main_banner.png`    | (new, sways)      |
+| `public/assets/textures/ground_dirt.png`   | Ground (tiles)    |
+| `public/assets/textures/paper_grain.png`   | Paper grain (tiles) |
+
+Trim empty space around a picture: its bottom edge is where it touches the
+ground. Size, position, sway and shadow are set in `src/data/assets.json`.
+
+### Spritesheets
+
+A looping sheet is a PNG plus a `.json` with the same name, read left to right,
+top to bottom:
+
+```json
+{ "frameWidth": 512, "frameHeight": 512, "frames": 12, "columns": 4, "fps": 12 }
+```
+
+### 3D models (Blender bakes them for you)
+
+Upload `.glb` or `.blend` files to `art/models/`. GitHub renders a 12-frame
+isometric loop into `public/assets/sprites/<name>.png`. So `big_top.glb` fills
+the tent slot. A `.glb` should be self-contained. A model with no animation gets
+a gentle sway.
+
+### Skeletal rigs (roustabouts)
+
+Upload six layers into `public/assets/rigs/<role>/`, where the role is
+`sweeper`, `rigger`, `canvas_crew` or `bouncer`. A character appears once all
+six are present.
+
+- Every layer is exactly **512 x 512**, drawn where it sits on the whole figure.
+- The character faces **right**. Feet rest at y = 480, centred on x = 256.
+
+| File (back to front) | Joint (x, y) |
+| -------------------- | ------------ |
+| `arm_back.png`       | 236, 250     |
+| `leg_back.png`       | 236, 370     |
+| `leg_front.png`      | 284, 370     |
+| `torso.png`          | 256, 370     |
+| `head.png`           | 260, 224     |
+| `arm_front.png`      | 280, 250     |
+
+Joints and movement are set in each folder's `rig.json`.

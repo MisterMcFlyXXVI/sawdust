@@ -1,0 +1,16 @@
+{
+  "status": "stub",
+  "id": "russia",
+  "title": "Russia",
+  "years": [
+    1871,
+    1919
+  ],
+  "palette": [
+    "#8C1F1F",
+    "#23395B",
+    "#EADFC8",
+    "#C8952D"
+  ],
+  "stops": []
+}

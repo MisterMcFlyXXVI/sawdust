@@ -1,0 +1,16 @@
+{
+  "status": "stub",
+  "id": "france",
+  "title": "France",
+  "years": [
+    1871,
+    1919
+  ],
+  "palette": [
+    "#27406B",
+    "#A8323E",
+    "#E8DCC0",
+    "#C79A3B"
+  ],
+  "stops": []
+}

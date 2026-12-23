@@ -1,0 +1,17 @@
+[
+  {
+    "id": "campaigns",
+    "name": "Campaigns",
+    "summary": "Story routes by country and era."
+  },
+  {
+    "id": "winter_quarters",
+    "name": "Winter Quarters",
+    "summary": "Repair, train and plan between seasons."
+  },
+  {
+    "id": "sandbox",
+    "name": "Sandbox",
+    "summary": "Build freely."
+  }
+]

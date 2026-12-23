@@ -43,6 +43,13 @@ async function renderFrame(rig, parts, animation, t) {
 async function bake(name) {
   const dir = path.join(RIGS, name);
   const rig = JSON.parse(await readFile(path.join(dir, 'rig.json'), 'utf8'));
+  // A rig folder with no art (or only some of it) is waiting for uploads, not broken.
+  const files = new Set(await readdir(dir));
+  const missing = rig.parts.map((part) => part.file).filter((file) => !files.has(file));
+  if (missing.length > 0) {
+    console.log(`Skipping ${name}: waiting for ${missing.join(', ')}`);
+    return;
+  }
   const parts = [];
   for (const part of rig.parts) parts.push(await loadPart(dir, part, rig.canvas));
 

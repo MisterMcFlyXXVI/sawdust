@@ -1,0 +1,16 @@
+{
+  "status": "stub",
+  "id": "italy",
+  "title": "Italy",
+  "years": [
+    1871,
+    1919
+  ],
+  "palette": [
+    "#3E6B4A",
+    "#B4472E",
+    "#EFE2C4",
+    "#D08C2F"
+  ],
+  "stops": []
+}
