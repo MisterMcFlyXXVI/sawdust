@@ -1,0 +1,15 @@
+{
+  "frameSize": 256,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 8,
+      "fps": 8
+    },
+    "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12
+    }
+  }
+}

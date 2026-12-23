@@ -1,0 +1,23 @@
+{
+  "name": "sawdust",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "npm run bake && vite",
+    "bake": "node scripts/bake-sprites.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run bake && npm run typecheck && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}
