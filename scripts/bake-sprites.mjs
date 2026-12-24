@@ -31,10 +31,13 @@ function pose(part, animation, t) {
 }
 
 async function renderFrame(rig, parts, animation, t) {
+  // As in src/rigs/pose.ts: sink the figure so swinging feet stay on the ground.
+  const leg = parts.find((p) => p.name === 'leg_front');
+  const drop = leg ? (rig.canvas * (480 / 512) - leg.pivot[1]) * (1 - Math.cos((pose(leg, animation, t).angle * Math.PI) / 180)) : 0;
   const layers = parts.map((part) => {
     const { angle, dy } = pose(part, animation, t);
     const [px, py] = part.pivot;
-    return `<image href="${part.href}" width="${rig.canvas}" height="${rig.canvas}" transform="translate(0 ${dy.toFixed(2)}) rotate(${angle.toFixed(2)} ${px} ${py})"/>`;
+    return `<image href="${part.href}" width="${rig.canvas}" height="${rig.canvas}" transform="translate(0 ${(dy + drop).toFixed(2)}) rotate(${angle.toFixed(2)} ${px} ${py})"/>`;
   });
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${rig.canvas}" height="${rig.canvas}">${layers.join('')}</svg>`;
   return sharp(Buffer.from(svg)).resize(rig.frameSize, rig.frameSize).png().toBuffer();

@@ -2,7 +2,7 @@
   "ringmaster": {
     "roleScale": 1,
     "parts": {
-      "torso": {"anchorX": 0.565, "anchorY": 0.66, "offsetX": 0, "offsetY": 0, "zIndex": 2, "partScale": 1, "front": [[0, 0], [1, 0], [1, 0.68], [0.93, 0.605], [0.85, 0.65], [0.81, 0.668], [0.72, 0.628], [0.64, 0.676], [0.55, 0.658], [0.34, 0.62], [0.33, 0.605], [0.24, 0.695], [0.14, 0.805], [0, 0.83]], "coatZIndex": 5, "joints": {"neck": [0.508, 0.1], "shoulderNear": [0.2, 0.22], "shoulderFar": [0.76, 0.22], "hipNear": [0.415, 0.66], "hipFar": [0.715, 0.66]}},
+      "torso": {"anchorX": 0.565, "anchorY": 0.66, "offsetX": 0, "offsetY": 0, "zIndex": 2, "partScale": 1, "front": [[0, 0], [1, 0], [1, 0.68], [0.93, 0.605], [0.85, 0.65], [0.81, 0.668], [0.72, 0.628], [0.64, 0.676], [0.55, 0.658], [0.34, 0.62], [0.33, 0.605], [0.24, 0.695], [0.14, 0.805], [0, 0.83]], "coatZIndex": 5, "joints": {"neck": [0.508, 0.1], "shoulderNear": [0.2, 0.22], "shoulderFar": [0.65, 0.24], "hipNear": [0.415, 0.66], "hipFar": [0.715, 0.66]}},
       "head": {"anchorX": 0.47, "anchorY": 0.88, "offsetX": 0, "offsetY": 0, "zIndex": 6, "partScale": 0.8, "keep": [[0, 0], [1, 0], [1, 0.72], [0.79, 0.84], [0.68, 0.89], [0.57, 0.905], [0.42, 0.87], [0.28, 0.815], [0.21, 0.76], [0.18, 0.71], [0, 0.68]]},
       "arm_front": {"anchorX": 0.642, "anchorY": 0.201, "offsetX": 0, "offsetY": 0, "zIndex": 7, "partScale": 1, "tuck": true},
       "arm_back": {"anchorX": 0.198, "anchorY": 0.108, "offsetX": 0, "offsetY": 0, "zIndex": 1, "partScale": 1},
@@ -24,8 +24,8 @@
   "rigger": {
     "roleScale": 1,
     "parts": {
-      "torso": {"anchorX": 0.557, "anchorY": 0.84, "offsetX": 0, "offsetY": 0, "zIndex": 4, "partScale": 1, "joints": {"neck": [0.512, 0.17], "shoulderNear": [0.2, 0.22], "shoulderFar": [0.76, 0.22], "hipNear": [0.407, 0.84], "hipFar": [0.707, 0.84]}},
-      "head": {"anchorX": 0.5, "anchorY": 0.88, "offsetX": 0, "offsetY": 0, "zIndex": 6, "partScale": 0.72, "keep": [[0, 0], [1, 0], [1, 0.8], [0.7, 0.89], [0.62, 0.925], [0.46, 0.91], [0.3, 0.82], [0.2, 0.73], [0, 0.66]]},
+      "torso": {"anchorX": 0.557, "anchorY": 0.84, "offsetX": 0, "offsetY": 0, "zIndex": 4, "partScale": 1, "joints": {"neck": [0.512, 0.17], "shoulderNear": [0.2, 0.22], "shoulderFar": [0.76, 0.22], "hipNear": [0.407, 0.84], "hipFar": [0.707, 0.84]}, "patch": {"cx": 0.135, "cy": 0.335, "rx": 0.11, "ry": 0.17, "colour": "#CDBB96"}},
+      "head": {"anchorX": 0.5, "anchorY": 0.88, "offsetX": 0.07, "offsetY": 0.01, "zIndex": 6, "partScale": 0.72, "keep": [[0, 0], [1, 0], [1, 0.8], [0.7, 0.89], [0.62, 0.925], [0.46, 0.91], [0.3, 0.82], [0.2, 0.73], [0, 0.66]]},
       "arm_front": {"anchorX": 0.687, "anchorY": 0.1, "offsetX": 0, "offsetY": 0, "zIndex": 7, "partScale": 1, "tuck": true},
       "arm_back": {"anchorX": 0.221, "anchorY": 0.093, "offsetX": 0, "offsetY": 0, "zIndex": 1, "partScale": 0.92},
       "leg_front": {"anchorX": 0.544, "anchorY": 0.1, "offsetX": 0, "offsetY": 0, "zIndex": 3, "partScale": 1},

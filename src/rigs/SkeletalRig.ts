@@ -1,5 +1,5 @@
 import { Assets, Container, Sprite, type Texture } from 'pixi.js';
-import { poseAt } from './pose';
+import { poseAt, strideDrop } from './pose';
 import type { RigDefinition, RigPart } from './types';
 
 /** Feet sit 480/512 of the way down the art canvas (see ART_BIBLE.md). */
@@ -51,10 +51,12 @@ export class SkeletalRig extends Container {
     const animation = this.rig.animations[this.animation];
     if (!animation) return;
     const cycle = (seconds * animation.fps) / animation.frames;
+    const leg = this.pieces.find(({ part }) => part.name === 'leg_front')?.part;
+    const drop = leg ? strideDrop(this.rig.canvas * FEET - (leg.pivot[1] ?? 0), poseAt(animation.parts.leg_front, cycle).degrees) : 0;
     for (const { part, sprite } of this.pieces) {
       const { degrees, bob } = poseAt(animation.parts[part.follows ?? part.name], cycle);
       sprite.angle = degrees;
-      sprite.y = (part.pivot[1] ?? 0) - this.rig.canvas * FEET + bob;
+      sprite.y = (part.pivot[1] ?? 0) - this.rig.canvas * FEET + bob + drop;
     }
   }
 }

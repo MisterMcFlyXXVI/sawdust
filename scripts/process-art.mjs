@@ -40,7 +40,25 @@ async function keyed(file) {
     data[i] -= amount;
     data[i + 2] -= amount;
   }
+  defringe(data, width, height);
   return { data, width, height };
+}
+
+/** Removes the faint pink rim the background leaves just inside each edge. */
+function defringe(data, width, height, reach = 4) {
+  const clear = (x, y) => x >= 0 && y >= 0 && x < width && y < height && data[(y * width + x) * 4 + 3] < 40;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const amount = Math.min(data[i], data[i + 2]) - data[i + 1];
+      if (amount <= 4 || data[i + 3] === 0) continue;
+      let edge = false;
+      for (let d = 1; d <= reach && !edge; d++) edge = clear(x - d, y) || clear(x + d, y) || clear(x, y - d) || clear(x, y + d);
+      if (!edge) continue;
+      data[i] -= amount;
+      data[i + 2] -= amount;
+    }
+  }
 }
 
 function bounds({ data, width }, area) {
@@ -151,6 +169,12 @@ function cut(part, keep, width, height) {
   return sharp(part).composite([{ input: Buffer.from(mask), blend: 'dest-in' }]).png().toBuffer();
 }
 
+/** Paints over a drawn armhole, which would show as a hole when the arm swings. */
+function patch(part, { cx, cy, rx, ry, colour }, width, height) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><ellipse cx="${cx * width}" cy="${cy * height}" rx="${rx * width}" ry="${ry * height}" fill="${colour}"/></svg>`;
+  return sharp(part).composite([{ input: Buffer.from(svg), blend: 'atop' }]).png().toBuffer();
+}
+
 /**
  * Stops an arm's cut end poking up above the shoulder: whatever rises over the
  * torso's top outline is removed, leaving the torso's own ink line showing.
@@ -171,21 +195,24 @@ async function tuck(arm, torso, pivotX) {
     // Only the shoulder side of the figure; a raised tool elsewhere is left alone.
     if (Math.abs(x - pivotX) > 60) continue;
     const edge = x < first ? first : x > last ? last : x;
-    // Past the torso's side the line curves down, like a shoulder.
+    // Past the torso's side the line curves down, like a shoulder. Over the
+    // torso the arm fades in lower down, so its drawn cut end disappears.
     const past = Math.abs(x - edge);
-    const limit = top[edge] + 3 + past * 0.3 + past * past * 0.012;
+    const inward = x < CANVAS / 2 ? x - edge : edge - x;
+    const limit = top[edge] + 3 + (past ? past * 0.5 + past * past * 0.03 : Math.min(11, Math.max(0, inward)));
+    const soft = past ? 1 : 1 + Math.min(7, Math.max(0, inward));
     if (past) outside.push(x);
-    for (let y = 0; y < CANVAS && y < limit + 1; y++) {
+    for (let y = 0; y < CANVAS && y < limit + soft; y++) {
       const i = at(x, y);
-      const keep = Math.max(0, y - limit);
-      if (keep < 0.5 && a[i + 3] >= 96) cutAway[y * CANVAS + x] = 1;
-      a[i + 3] = Math.round(a[i + 3] * Math.min(1, keep));
+      const keep = Math.min(1, Math.max(0, (y - limit) / soft));
+      if (past && keep < 0.5 && a[i + 3] >= 96) cutAway[y * CANVAS + x] = 1;
+      a[i + 3] = Math.round(a[i + 3] * keep);
     }
   }
-  // Ink the new edge wherever it has no torso outline beneath it.
+  // Ink the new edge only where the arm stands clear of the torso.
   for (const x of outside) {
     for (let y = 2; y < CANVAS - 2; y++) {
-      if (a[at(x, y) + 3] < 96) continue;
+      if (a[at(x, y) + 3] < 96 || t[at(x, y) + 3] >= 96) continue;
       let near = false;
       for (let dy = -2; dy <= 2; dy++) {
         for (let dx = -2; dx <= 2; dx++) near ||= dx * dx + dy * dy <= 5 && cutAway[(y + dy) * CANVAS + x + dx] === 1;
@@ -236,6 +263,7 @@ async function sliceSheet(file, folder, role, rig) {
     const left = Math.round(at[0] - spec.anchorX * width);
     const top = Math.round(at[1] - spec.anchorY * height);
     let part = await raw(image).extract(boxes[name]).resize(width, height, { fit: 'fill' }).png().toBuffer();
+    if (spec.patch) part = await patch(part, spec.patch, width, height);
     if (spec.keep) part = await cut(part, spec.keep, width, height);
     let layer = await blank().composite([{ input: part, left, top }]).png().toBuffer();
     if (spec.tuck) layer = await tuck(layer, path.join(folder, 'torso.png'), at[0]);

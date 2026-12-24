@@ -139,6 +139,7 @@ One entry per role. All characters stand the same neck-to-ground height times
 | `torso.joints` | Where the neck, shoulders and hips are on the torso |
 | `torso.front`, `torso.coatZIndex` | Tailcoats: the `front` outline is drawn again at `coatZIndex`, over the legs |
 | `keep` | Outline (0 to 1 points) that trims a part, such as a collar on a head |
+| `patch` | Paints over a drawn armhole |
 | `tuck` | Stops the near arm poking up above the shoulder |
 
 To check the result, open **Show**, then **Rig Check**. A new sheet with a very
