@@ -435,3 +435,170 @@ button:focus-visible {
 .rigcheck > * + * {
   margin-top: 8px;
 }
+
+/* Town notices: a short column of pasted slips, clear of the lot. */
+.strip {
+  position: absolute;
+  left: max(8px, env(safe-area-inset-left));
+  top: calc(max(8px, env(safe-area-inset-top)) + 80px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: calc(100% - 240px);
+}
+
+.notice-tag {
+  min-height: 30px;
+  padding: 4px 9px;
+  text-align: left;
+  background: var(--cream);
+  box-shadow: inset 0 0 0 2px var(--walnut), 0 2px 6px rgba(30, 26, 24, 0.4);
+}
+
+.notice-tag.rival,
+.notice-tag.press,
+.notice-tag.sunday {
+  color: var(--vermilion);
+}
+
+.gazette,
+.card-page h2 {
+  font: 400 1.15rem var(--display);
+  color: var(--vermilion);
+  text-align: center;
+}
+
+.story {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: rgba(27, 40, 56, 0.55);
+  touch-action: pan-y;
+}
+
+/* The fire is the picture; its card sits at the foot of the screen. */
+.story.low {
+  justify-content: flex-end;
+  background: none;
+  pointer-events: none;
+}
+
+.story .card-page {
+  position: static;
+  width: 100%;
+  max-width: 560px;
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 18px 16px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  pointer-events: auto;
+}
+
+.card-page > * + * {
+  margin-top: 10px;
+}
+
+.news .masthead {
+  font: 400 0.95rem var(--display);
+  text-align: center;
+  letter-spacing: 0.12em;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.news h2 {
+  color: var(--ink);
+  font-size: 1.35rem;
+}
+
+.news .deck {
+  font-style: italic;
+  text-align: center;
+}
+
+.news .columns {
+  column-count: 2;
+  column-gap: 14px;
+  column-rule: 1px solid var(--walnut);
+  font-size: 0.78rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+button.primary {
+  color: var(--cream);
+  background: var(--vermilion);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+/* Stays in view while the wardrobe below is scrolled. */
+.preview {
+  position: sticky;
+  top: -18px;
+  z-index: 1;
+  width: 100%;
+  height: 190px;
+  overflow: hidden;
+  background: var(--newsprint);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.preview img {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  left: calc(50% - 110px);
+  top: -26px;
+  pointer-events: none;
+}
+
+fieldset legend,
+.field span {
+  font-weight: 600;
+  margin-bottom: 4px;
+  display: block;
+}
+
+/* 16px keeps iOS from zooming in on focus. */
+.field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  font: 400 16px var(--body);
+  color: var(--ink);
+  background: var(--newsprint);
+  box-shadow: inset 0 0 0 1px var(--walnut);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .strip {
+    top: calc(max(8px, env(safe-area-inset-top)) + 62px);
+    max-width: 170px;
+  }
+
+  .preview {
+    height: 120px;
+  }
+
+  .preview img {
+    width: 140px;
+    height: 140px;
+    left: calc(50% - 70px);
+    top: -17px;
+  }
+}

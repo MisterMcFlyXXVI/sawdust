@@ -1,0 +1,10 @@
+{
+  "showNames": ["Phoenix Medicine Show", "The New Wonder Show", "Doctor Ashgrove's Marvels", "The Resurrected Circus"],
+  "stageNames": ["Professor Ashgrove", "Colonel Vantree", "Madame Sterling", "Doc Marlowe"],
+  "liveries": [
+    {"id": "campaign", "name": "Country Colours", "palette": null},
+    {"id": "indigo", "name": "Indigo and Brass", "palette": {"primary": "#2E3A6B", "secondary": "#5A3A2A", "accent": "#C8952D", "paper": "#EDE4CF", "glow": "#FFB347"}},
+    {"id": "verdigris", "name": "Verdigris and Copper", "palette": {"primary": "#2F5D50", "secondary": "#6B2F3A", "accent": "#B8762E", "paper": "#E9E0C6", "glow": "#FFB347"}},
+    {"id": "plum", "name": "Plum and Gold", "palette": {"primary": "#5B2A4E", "secondary": "#1F5C66", "accent": "#D49A2A", "paper": "#F0E4CC", "glow": "#FFB347"}}
+  ]
+}

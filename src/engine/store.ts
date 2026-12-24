@@ -1,11 +1,12 @@
 /** Holds the live game and every player action. The HUD subscribes; the renderer reads. */
-import { campaigns, roustabouts, tiers } from '../data';
+import { campaigns, modifierData, roustabouts, tiers } from '../data';
 import { covers, fits, GATE, typeOf } from './grid';
 import { beside, findPath } from './pathfinding';
-import { DOORS_SECONDS, simulationTick } from './simulationTick';
+import { DOORS_SECONDS, simulationTick, walk } from './simulationTick';
 import { load, store, type Lighting } from './save';
 import { crewMember, newGame } from './state';
-import type { GameState, GridPoint, Placed } from './types';
+import { isSunday } from './modifiers';
+import type { GameState, GridPoint, Identity, Placed } from './types';
 
 export interface Placement {
   type: string;
@@ -14,6 +15,10 @@ export interface Placement {
   cell: GridPoint | null;
 }
 
+export type StoryStep = 'prologue' | 'fire' | 'scandal' | 'disguise';
+
+export const PASTE_OVER_FEE = 15;
+export const EDITOR_FEE = 20;
 /** One-off signing fee for taking a roustabout back on. */
 export const HIRE_FEE = 10;
 /** Without these no money comes in, so they can always be replaced. */
@@ -40,6 +45,8 @@ export class GameStore {
 
   /** Rig calibration view. A debug aid, so never saved. */
   inspect: Inspect | null = null;
+  /** The prologue and rebrand screens. Nothing is lost until the new show opens. */
+  story: StoryStep | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private sinceSave = 0;
   private version = 0;
@@ -50,14 +57,15 @@ export class GameStore {
     const saved = load();
     this.state = saved.state;
     this.lighting = saved.lighting;
+    if (saved.fresh) this.story = 'prologue';
   }
 
   /** Writes now. Also called when the page is hidden or closed. */
   save = () => {
     if (this.saveTimer !== null) clearTimeout(this.saveTimer);
     this.saveTimer = null;
-    // Mid-fire is not a state worth keeping; the rebrand is saved when it lands.
-    if (this.state.prologue <= 0) store(this.state, this.lighting);
+    // The evacuation is only a scene; do not keep an emptied midway.
+    if (this.story === null || this.story === 'prologue') store(this.state, this.lighting);
   };
 
   /** Debounced: a burst of actions becomes one write. */
@@ -103,10 +111,11 @@ export class GameStore {
 
   /** Called every frame; the HUD is refreshed four times a second. */
   advance(realSeconds: number): void {
-    const rebrands = this.state.rebrands;
-    simulationTick(this.state, realSeconds * this.state.speed);
+    // The show holds its breath during the story; only the evacuation moves.
+    if (this.story === 'fire') for (const guest of this.state.guests) walk(guest, realSeconds, 2.6);
+    else if (!this.story) simulationTick(this.state, realSeconds * this.state.speed);
     this.sinceSave += realSeconds;
-    if (this.sinceSave >= AUTOSAVE_SECONDS || this.state.rebrands !== rebrands) {
+    if (this.sinceSave >= AUTOSAVE_SECONDS) {
       this.sinceSave = 0;
       this.save();
     }
@@ -150,7 +159,8 @@ export class GameStore {
     if (!p?.cell) return false;
     const { col, row } = this.origin(p.type, p.cell);
     const paid = p.movingId !== undefined || this.canAfford(p.type);
-    return paid && fits(this.state.structures, p.type, col, row, p.movingId);
+    const banned = p.type === 'menagerie' && p.movingId === undefined && this.state.noAnimals;
+    return paid && !banned && fits(this.state.structures, p.type, col, row, p.movingId);
   }
 
   placementOrigin(): GridPoint | null {
@@ -176,7 +186,7 @@ export class GameStore {
     if (!p || !origin || !this.placementValid()) {
       if (p?.movingId !== undefined) this.placement = null;
       else if (p) p.cell = null;
-      this.state.news = 'No room there.';
+      this.state.news = p?.type === 'menagerie' && this.state.noAnimals ? 'This town bars animals.' : 'No room there.';
       this.emit();
       return false;
     }
@@ -304,6 +314,7 @@ export class GameStore {
     this.change(() => {
       const s = this.state;
       s.mode = mode;
+      s.forceSunday = false;
       s.guests = [];
       s.ruckus = null;
       s.litter = [];
@@ -319,25 +330,103 @@ export class GameStore {
       this.state.campaignId = campaignId;
       this.state.stopIndex = stopIndex;
       this.state.weatherId = campaign.weather[0]?.id ?? '';
+      this.state.noAnimals = false;
+      this.state.rival = false;
       this.state.news = `The show crosses to ${campaign.stops[stopIndex]?.name ?? campaign.title}.`;
     });
   }
 
-  startPrologue() {
+  // ---------- town rules ----------
+  private spend(fee: number): boolean {
+    if (this.state.mode === 'sandbox') return true;
+    if (this.state.cash < fee) return false;
+    this.state.cash -= fee;
+    return true;
+  }
+
+  pasteOver() {
     this.change(() => {
-      const s = this.state;
-      if (s.prologue > 0) return;
-      s.prologue = 6;
-      s.speed = s.speed || 1;
-      s.ruckus = null;
-      s.news = 'Fire! The big top is burning!';
+      if (!this.state.rival || !this.spend(PASTE_OVER_FEE)) return;
+      this.state.rival = false;
+      this.state.news = 'Fresh bills go up over theirs.';
+    });
+  }
+
+  treatEditor() {
+    this.change(() => {
+      if (this.state.infamy <= 0 || !this.spend(EDITOR_FEE)) return;
+      this.state.infamy = Math.max(0, this.state.infamy - 30);
+      this.state.news = 'The editor finds kinder words.';
+    });
+  }
+
+  setDrink(drink: string) {
+    if (modifierData.drinks.some((d) => d.id === drink)) this.change(() => (this.state.drink = drink));
+  }
+
+  /** Sandbox only: force a condition or a town rule. */
+  setRule(rule: { weatherId?: string; noAnimals?: boolean; rival?: boolean; forceSunday?: boolean; infamy?: number }) {
+    if (this.state.mode === 'sandbox') this.change(() => Object.assign(this.state, rule));
+  }
+
+  get sunday(): boolean {
+    return isSunday(this.state);
+  }
+
+  // ---------- story and rebrand ----------
+  openStory(step: StoryStep = 'prologue') {
+    this.change(() => {
+      this.story = step;
       this.placement = null;
       this.selectedId = null;
+      this.settingPatrol = false;
+    });
+  }
+
+  storyStep(step: StoryStep) {
+    this.change(() => {
+      this.story = step;
+      if (step !== 'fire') return;
+      const s = this.state;
+      s.ruckus = null;
       for (const guest of s.guests) {
         guest.state = 'leaving';
         guest.path = findPath(s.structures, { col: guest.x, row: guest.y }, (p) => p.col === GATE.col && p.row === GATE.row) ?? [];
       }
     });
+  }
+
+  /** Leaves the story with the show exactly as it was. */
+  closeStory() {
+    this.change(() => (this.story = null));
+    this.save();
+  }
+
+  /** Burns the old outfit for good and opens a Tier 1 medicine show under a new face. */
+  rebrand(showName: string, identity: Identity) {
+    this.change(() => {
+      const s = this.state;
+      const rebrands = s.rebrands + 1;
+      const fresh = newGame({
+        speed: 1,
+        mode: s.mode === 'sandbox' ? 'sandbox' : 'campaigns',
+        campaignId: s.campaignId,
+        stopIndex: s.stopIndex,
+        weatherId: s.weatherId,
+        rebrands,
+        showName: showName.trim().slice(0, 40) || 'Phoenix Medicine Show',
+        identity,
+        infamy: 25,
+        cash: 150 + 25 * rebrands,
+        nextId: s.nextId,
+        news: 'From the ashes, a new name on the wagons.',
+      });
+      fresh.structures.push({ id: fresh.nextId++, type: 'medicine_stage', col: 1, row: 8 });
+      Object.assign(s, fresh);
+      this.story = null;
+      this.selectedRole = null;
+    });
+    this.save();
   }
 }
 

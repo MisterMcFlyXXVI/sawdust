@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { campaigns } from '../data';
+import { campaigns, identityOptions } from '../data';
 import { typeOf } from '../engine/grid';
 import { BuildDrawer } from './drawers/BuildDrawer';
 import { CrewDrawer } from './drawers/CrewDrawer';
 import { LedgerDrawer } from './drawers/LedgerDrawer';
 import { ShowDrawer } from './drawers/ShowDrawer';
 import { RigCheck } from './RigCheck';
+import { Story } from './Story';
+import { TownStrip } from './TownStrip';
 import { money, useGame } from './useGame';
 
 interface HudProps {
@@ -29,7 +31,9 @@ export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
 
   // Regional palette swap.
   const campaign = campaigns.find((c) => c.id === state.campaignId) ?? campaigns[0]!;
-  const palette = campaign.stops[state.stopIndex]?.palette ?? campaign.palette;
+  // A rebranded show may print in its own colours wherever it goes.
+  const livery = identityOptions.liveries.find((l) => l.id === state.identity.livery)?.palette;
+  const palette = livery ?? campaign.stops[state.stopIndex]?.palette ?? campaign.palette;
   useEffect(() => {
     const style = document.documentElement.style;
     style.setProperty('--vermilion', palette.primary);
@@ -41,6 +45,7 @@ export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
   const closeTab = () => setTab(null);
 
   if (game.inspect) return <RigCheck />;
+  if (game.story) return <Story />;
 
   return (
     <>
@@ -75,6 +80,8 @@ export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
           </button>
         </div>
       </section>
+
+      <TownStrip onOpen={() => setTab('Ledger')} />
 
       {state.ruckus && <div className="placard rube" role="alert">Hey, Rube!</div>}
 

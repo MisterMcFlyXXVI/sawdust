@@ -3,13 +3,15 @@
   "title": "World Tour",
   "years": [1871,1919],
   "palette": {"primary":"#A04A2A","secondary":"#1F5C66","accent":"#D49A2A","paper":"#F0E4CC","glow":"#FFB347"},
+  "rules": {"blueLaws": true, "noAnimalsChance": 0.2, "rivalChance": 0.3},
   "ordinances": [
     {"id":"customs","name":"Port Customs Duty","summary":"Each port takes its share.","ticketTaxPct":12,"crowdPct":100}
   ],
   "weather": [
-    {"id":"fair","name":"Fair","weight":5,"crowdPct":100,"wearPct":100},
-    {"id":"rains","name":"Seasonal Rains","weight":2,"crowdPct":70,"wearPct":150},
-    {"id":"heat","name":"Great Heat","weight":2,"crowdPct":85,"wearPct":130}
+    {"id":"fair","name":"Fair","weight":5,"crowdPct":100,"wearPct":100,"condition":"fair"},
+    {"id":"rains","name":"Seasonal Rains","weight":2,"crowdPct":70,"wearPct":150,"condition":"mud"},
+    {"id":"heat","name":"Great Heat","weight":2,"crowdPct":85,"wearPct":130,"condition":"heat"},
+    {"id":"sandstorm","name":"Sandstorm","weight":1,"crowdPct":65,"wearPct":170,"condition":"sand"}
   ],
   "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
   "stops": [

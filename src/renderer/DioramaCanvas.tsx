@@ -15,17 +15,22 @@ export function DioramaCanvas({ time, grid, fire }: SceneControls) {
     if (!element) return;
     let cancelled = false;
     const app = new Application();
+    // Sharp on a phone, without drawing millions of spare pixels on a large screen.
+    const resolution = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2_400_000 / (window.innerWidth * window.innerHeight))));
     const ready = app
       .init({
         resizeTo: element,
         background: '#1B2838',
-        antialias: true,
+        // Dense screens hide jagged edges without the cost of smoothing.
+        antialias: resolution < 2,
         autoDensity: true,
-        resolution: Math.min(window.devicePixelRatio || 1, 2),
+        resolution,
       })
       .then(async () => {
         if (cancelled) return;
         element.appendChild(app.canvas);
+        // 120Hz screens would otherwise draw twice as often as the art moves.
+        app.ticker.maxFPS = 60;
         scene.current = new DioramaScene(app, game, controls.current);
         await scene.current.loadAssets();
       })
@@ -51,7 +56,7 @@ export function DioramaCanvas({ time, grid, fire }: SceneControls) {
 
   // Tap to place or select; drag a building to move it.
   const down = (event: PointerEvent<HTMLDivElement>) => {
-    if (!event.isPrimary || game.inspect) return;
+    if (!event.isPrimary || game.inspect || game.story) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const cell = game.cellAt(event.clientX, event.clientY);
     const hit = cell && !game.placement && !game.settingPatrol ? game.structureAt(cell) : undefined;

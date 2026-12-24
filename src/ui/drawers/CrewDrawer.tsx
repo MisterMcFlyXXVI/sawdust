@@ -1,4 +1,5 @@
 import { acts, roustabouts } from '../../data';
+import { actBanned, actRisksFine } from '../../engine/modifiers';
 import { READY, readiness } from '../../engine/simulationTick';
 import { Meter } from '../Meter';
 import { HIRE_FEE } from '../../engine/store';
@@ -56,7 +57,7 @@ export function CrewDrawer({ onPatrol }: { onPatrol: () => void }) {
         <select value={show.actId} onChange={(event) => game.setAct(event.target.value)}>
           {acts.map((act) => (
             <option key={act.id} value={act.id}>
-              {act.name} (Tier {act.tier})
+              {act.name} (Tier {act.tier}){actBanned(state, act) ? ': barred here' : actRisksFine(state, act) ? ': Sunday fine' : ''}
             </option>
           ))}
         </select>

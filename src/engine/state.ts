@@ -1,6 +1,6 @@
 import { acts, roustabouts } from '../data';
 import { GATE } from './grid';
-import type { Crew, GameState } from './types';
+import type { Crew, GameState, Identity } from './types';
 
 const POSTS: Record<string, [number, number, number]> = {
   ringmaster: [6, 6, 1],
@@ -17,6 +17,8 @@ export function crewMember(role: string, post?: [number, number, number]): Crew 
     state: 'patrol', anim: 'idle', timer: 1, zone: { col, row, radius }, litterId: null,
   };
 }
+
+export const DEFAULT_IDENTITY: Identity = { stageName: 'The Ringmaster', hat: 'topper', coat: 'crimson', mask: false, livery: 'campaign' };
 
 /** A fresh Tier 1 lot. */
 export function newGame(overrides: Partial<GameState> = {}): GameState {
@@ -47,7 +49,13 @@ export function newGame(overrides: Partial<GameState> = {}): GameState {
     litter: [],
     show: { actId: acts[0]?.id ?? '', phase: 'doors', timer: 30, lastApplause: null },
     ruckus: null,
-    prologue: 0,
+    identity: { ...DEFAULT_IDENTITY },
+    day: 0,
+    noAnimals: false,
+    rival: false,
+    infamy: 0,
+    drink: 'hot',
+    forceSunday: false,
     spawnTimer: 1,
     serveTimer: 1,
     news: 'The wagons are in. Doors open!',

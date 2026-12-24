@@ -4,6 +4,7 @@ import { assetManifest } from '../data';
 import type { StructureType } from '../data/types';
 import { covers, LOT, TILE_HEIGHT, toGrid, toWorld, typeOf } from '../engine/grid';
 import type { GameStore } from '../engine/store';
+import { conditionOf } from '../engine/modifiers';
 import type { GridPoint, Walker } from '../engine/types';
 import type { SkeletalRig } from '../rigs/SkeletalRig';
 import { loadImage, loadIndex, loadRig, type LoadedSprite } from './assetLoader';
@@ -11,6 +12,8 @@ import * as fallback from './fallbackArt';
 import { RigInspector } from './RigInspector';
 import { lightingAt, withFire } from './lighting';
 import { Emitter } from './particles';
+import { Precipitation } from './precipitation';
+import { Quality } from './quality';
 import { PALETTE, rgba } from './palette';
 import { sway } from './sway';
 import * as textures from './textures';
@@ -39,6 +42,8 @@ interface Figure {
   node: Container;
   shadow: Sprite;
 }
+
+const costumeKey = (c: { hat: string; coat: string; mask: boolean }) => `${c.hat}:${c.coat}:${c.mask}`;
 
 const HORIZON = textures.GROUND.y;
 const GUEST_HEIGHT = 56;
@@ -72,6 +77,11 @@ export class DioramaScene {
   private readonly motes: Emitter;
   private readonly smoke: Emitter;
   private readonly embers: Emitter;
+  private readonly precipitation: Precipitation;
+  private readonly quality = new Quality();
+  private frame = 0;
+  /** The costume the Ringmaster on the lot is wearing. */
+  private wearing = '';
 
   private readonly amber = textures.glow(PALETTE.amber);
   private readonly shade = textures.glow(PALETTE.ink);
@@ -132,7 +142,8 @@ export class DioramaScene {
     this.motes = this.createMotes(dot);
     this.smoke = this.createSmoke(dot);
     this.embers = this.createEmbers(this.amber);
-    this.airCamera.addChild(this.smoke, this.motes, this.embers);
+    this.precipitation = new Precipitation(dot);
+    this.airCamera.addChild(this.smoke, this.motes, this.embers, this.precipitation);
     this.atmosphere.addChild(this.airCamera);
 
     // Layer 4: grading
@@ -193,13 +204,32 @@ export class DioramaScene {
     }
 
     await Promise.all(assetManifest.rigs.map(async (role) => {
-      const rig = await loadRig(role);
+      const { identity } = this.game.state;
+      if (role === 'ringmaster') this.wearing = costumeKey(identity);
+      const rig = await loadRig(role, identity);
       if (!rig) return;
       rig.visible = false;
       this.actors.addChild(rig);
       this.crew.set(role, { node: rig, rig, shadow: this.shadow(28) });
     }));
     this.ready = true;
+  }
+
+  /** Swaps the Ringmaster's clothes after a rebrand. */
+  private changeClothes(): void {
+    const { identity } = this.game.state;
+    const key = costumeKey(identity);
+    if (key === this.wearing) return;
+    this.wearing = key;
+    void loadRig('ringmaster', identity).then((rig) => {
+      const old = this.crew.get('ringmaster');
+      // Gone, or changed again while loading.
+      if (!rig || !old || this.wearing !== key || this.actors.destroyed) return;
+      rig.visible = false;
+      this.actors.addChild(rig);
+      old.rig.destroy({ children: true });
+      this.crew.set('ringmaster', { node: rig, rig, shadow: old.shadow });
+    });
   }
 
   // ---------- input ----------
@@ -553,14 +583,17 @@ export class DioramaScene {
     const t = this.seconds;
     if (!this.ready) return;
 
+    this.quality.sample(this.app.ticker.deltaMS);
+    this.frame++;
     this.game.advance(dt);
-    this.inspector.update(this.game.inspect, dt, this.app.screen.width, this.app.screen.height);
+    this.inspector.update(this.game.inspect, dt, this.app.screen.width, this.app.screen.height, this.game.state.identity);
+    this.changeClothes();
     this.syncBuildings();
     this.syncPeople(t);
     this.drawMarkers(t);
 
     const state = this.game.state;
-    const burning = this.controls.fire || state.prologue > 0;
+    const burning = this.controls.fire || this.game.story === 'fire';
     this.shownTime += (this.controls.time - this.shownTime) * Math.min(1, dt * 6);
     this.fireLevel = Math.min(1, Math.max(0, this.fireLevel + (burning ? dt / 0.9 : -dt / 1.6)));
     const fire = this.fireLevel;
@@ -578,10 +611,12 @@ export class DioramaScene {
     this.stars.alpha = night * (1 - fire);
     this.isoGrid.visible = this.controls.grid || this.game.placement !== null || this.game.settingPatrol;
 
+    // On a struggling phone the lamps flicker every other or every third frame.
+    const flickerNow = this.frame % (3 - this.quality.level) === 0;
     for (const building of this.buildings.values()) {
       // Tier 1-4 flames flicker; carbon-arc tiers burn steady.
       const jitter = state.tier < 5 ? 1 : 0.25;
-      for (const glow of building.glows) {
+      for (const glow of flickerNow ? building.glows : []) {
         const flame = 0.86 + jitter * (0.09 * Math.sin(t * 11 + glow.phase) + 0.05 * Math.sin(t * 27 + glow.phase * 2));
         glow.sprite.alpha = light.lamps * flame * 0.75;
         glow.sprite.width = glow.sprite.height = glow.size * (0.94 + flame * 0.08);
@@ -604,6 +639,11 @@ export class DioramaScene {
     this.wash.alpha = light.washAlpha;
 
     this.embers.strength = fire;
+    this.precipitation.set(fire > 0.05 ? null : conditionOf(state).sky);
+    for (const emitter of [this.motes, this.smoke, this.embers, this.precipitation]) emitter.density = this.quality.density;
+    this.grain.visible = this.quality.level > 0;
+    for (const beam of this.beams) beam.sprite.visible = this.quality.level > 0;
+    this.precipitation.tick(dt);
     this.motes.tick(dt);
     this.smoke.tick(dt);
     this.embers.tick(dt);

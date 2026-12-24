@@ -3,13 +3,14 @@
   "title": "Germany",
   "years": [1871,1919],
   "palette": {"primary":"#6E1F2C","secondary":"#1B2F4E","accent":"#5C6066","paper":"#E3D4AE","glow":"#FFB347"},
+  "rules": {"blueLaws": true, "noAnimalsChance": 0.2, "rivalChance": 0.2},
   "ordinances": [
     {"id":"fire_code","name":"Canvas Fire Inspection","summary":"Inspectors limit the crowd.","ticketTaxPct":0,"crowdPct":90}
   ],
   "weather": [
-    {"id":"fair","name":"Fair","weight":5,"crowdPct":100,"wearPct":100},
-    {"id":"fog","name":"River Fog","weight":2,"crowdPct":85,"wearPct":100},
-    {"id":"frost","name":"Early Frost","weight":2,"crowdPct":75,"wearPct":140}
+    {"id":"fair","name":"Fair","weight":5,"crowdPct":100,"wearPct":100,"condition":"fair"},
+    {"id":"fog","name":"River Fog","weight":2,"crowdPct":85,"wearPct":100,"condition":"fog"},
+    {"id":"frost","name":"Early Frost","weight":2,"crowdPct":75,"wearPct":140,"condition":"frost"}
   ],
   "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
   "stops": []

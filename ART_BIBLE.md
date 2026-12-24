@@ -140,6 +140,7 @@ One entry per role. All characters stand the same neck-to-ground height times
 | `torso.front`, `torso.coatZIndex` | Tailcoats: the `front` outline is drawn again at `coatZIndex`, over the legs |
 | `keep` | Outline (0 to 1 points) that trims a part, such as a collar on a head |
 | `patch` | Paints over a drawn armhole |
+| `flip` | Mirrors a part that was drawn facing left |
 | `tuck` | Stops the near arm poking up above the shoulder |
 
 To check the result, open **Show**, then **Rig Check**. A new sheet with a very
@@ -158,3 +159,16 @@ A looping spritesheet is an image plus a `.json` of the same name:
 
 Or upload `.glb` or `.blend` files to `art/models/` and GitHub renders the loop
 into `public/assets/sprites/baked/`.
+
+## Rebrand wardrobe
+
+`scripts/disguise.mjs` builds the Ringmaster's costumes from the sliced layers at
+build time: re-dyed coats, the bouncer's bowler, the sweeper's flat cap and an
+inked domino mask. Outlines and placements are in `src/rigs/disguises.json`.
+Uploads are only read.
+
+## Weather and town rules
+
+Each campaign weather entry names a `condition` from `src/data/modifiers.json`
+(movement, rigging, lamp oil, favoured drink, what falls from the sky). Town
+rules (blue laws, animal bans, rival bills) are under `rules` in each campaign.

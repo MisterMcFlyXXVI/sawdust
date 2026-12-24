@@ -20,6 +20,8 @@ export interface Weather {
   weight: number;
   crowdPct: number;
   wearPct: number;
+  /** Key into modifiers.json. */
+  condition: string;
 }
 
 export interface Campaign {
@@ -27,6 +29,8 @@ export interface Campaign {
   title: string;
   years: number[];
   palette: Palette;
+  /** Chances are rolled each time the show reaches a new town. */
+  rules: { blueLaws: boolean; noAnimalsChance: number; rivalChance: number };
   ordinances: Ordinance[];
   weather: Weather[];
   assetKeys: Record<string, string>;
@@ -50,6 +54,33 @@ export interface Act {
   id: string;
   name: string;
   tier: number;
+  /** "animal" | "aerial" | "oddity" | "loud" */
+  tags: string[];
+}
+
+export interface Condition {
+  move: number;
+  repair: number;
+  oil: number;
+  drink: string | null;
+  /** "rain" | "snow" | "sand" falling over the lot. */
+  sky: string | null;
+}
+
+export interface Modifiers {
+  conditions: Record<string, Condition | undefined>;
+  drinks: { id: string; name: string }[];
+}
+
+export interface IdentityOptions {
+  showNames: string[];
+  stageNames: string[];
+  liveries: { id: string; name: string; palette: Palette | null }[];
+}
+
+export interface Wardrobe {
+  coats: { id: string; name: string; colour: string }[];
+  hats: { id: string; name: string }[];
 }
 
 export interface StructureType {
@@ -98,4 +129,6 @@ export interface AssetManifest {
 export interface GeneratedIndex {
   images: Record<string, { file: string; data?: string } | undefined>;
   rigs: Record<string, string | undefined>;
+  /** True when the rebrand costumes were built. */
+  wardrobe?: boolean;
 }

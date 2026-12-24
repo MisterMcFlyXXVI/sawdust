@@ -14,13 +14,14 @@ export class SkeletalRig extends Container {
     super();
   }
 
-  static async load(baseUrl: string): Promise<SkeletalRig> {
+  /** @param dress swaps a layer's file, for costumes. */
+  static async load(baseUrl: string, dress: (name: string, file: string) => string = (_, file) => file): Promise<SkeletalRig> {
     const response = await fetch(`${baseUrl}/rig.json`);
     if (!response.ok) throw new Error(`Missing ${baseUrl}/rig.json`);
     const definition = (await response.json()) as RigDefinition;
     const rig = new SkeletalRig(definition);
     for (const part of definition.parts) {
-      const sprite = new Sprite(await Assets.load<Texture>(`${baseUrl}/${part.file}`));
+      const sprite = new Sprite(await Assets.load<Texture>(`${baseUrl}/${dress(part.name, part.file)}`));
       const [px = 0, py = 0] = part.pivot;
       sprite.pivot.set(px, py);
       sprite.position.set(px - definition.canvas / 2, py - definition.canvas * FEET);

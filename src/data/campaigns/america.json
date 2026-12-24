@@ -3,13 +3,15 @@
   "title": "America",
   "years": [1871,1919],
   "palette": {"primary":"#9E2B25","secondary":"#1F5C66","accent":"#D49A2A","paper":"#F0E4CC","glow":"#FFB347"},
+  "rules": {"blueLaws": true, "noAnimalsChance": 0.12, "rivalChance": 0.35},
   "ordinances": [
     {"id":"town_license","name":"Town License Fee","summary":"The sheriff takes a cut of each ticket.","ticketTaxPct":5,"crowdPct":100}
   ],
   "weather": [
-    {"id":"fair","name":"Fair","weight":6,"crowdPct":100,"wearPct":100},
-    {"id":"mud","name":"Spring Mud","weight":2,"crowdPct":75,"wearPct":120},
-    {"id":"blow","name":"Prairie Blow","weight":1,"crowdPct":80,"wearPct":180}
+    {"id":"fair","name":"Fair","weight":6,"crowdPct":100,"wearPct":100,"condition":"fair"},
+    {"id":"mud","name":"Spring Mud","weight":2,"crowdPct":75,"wearPct":120,"condition":"mud"},
+    {"id":"blow","name":"Prairie Blow","weight":1,"crowdPct":80,"wearPct":180,"condition":"sand"},
+    {"id":"blizzard","name":"Plains Blizzard","weight":1,"crowdPct":60,"wearPct":170,"condition":"snow"}
   ],
   "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
   "stops": []

@@ -6,6 +6,7 @@
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
+import { wardrobe } from './disguise.mjs';
 
 const ROOT = 'public/assets';
 const OUT = path.join(ROOT, 'generated');
@@ -322,6 +323,7 @@ async function sliceSheet(file, folder, role, rig) {
     const left = Math.round(at[0] - spec.anchorX * width);
     const top = Math.round(at[1] - spec.anchorY * height);
     let part = await raw(boxes[name]).resize(width, height, { fit: 'fill' }).png().toBuffer();
+    if (spec.flip) part = await sharp(part).flop().png().toBuffer();
     if (spec.patch) part = await patch(part, spec.patch, width, height);
     if (spec.keep) part = await cut(part, spec.keep, width, height);
     let layer = await blank().composite([{ input: part, left, top }]).png().toBuffer();
@@ -419,6 +421,15 @@ for (const role of manifest.rigs) {
     await silhouette(role, path.join(OUT, 'rigs', role), rig);
     await writeFile(path.join(OUT, 'rigs', role, 'rig.json'), JSON.stringify(rig));
     index.rigs[role] = 'silhouette';
+  }
+}
+// The wardrobe needs drawn art for the Ringmaster and the two hat donors.
+if (['ringmaster', 'sweeper', 'bouncer'].every((role) => index.rigs[role] === 'sheet')) {
+  try {
+    await wardrobe(path.join(OUT, 'rigs'));
+    index.wardrobe = true;
+  } catch (error) {
+    console.warn(`Wardrobe skipped: ${error.message}`);
   }
 }
 await writeFile(path.join(OUT, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);

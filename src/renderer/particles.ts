@@ -24,6 +24,8 @@ export interface EmitterConfig {
 export class Emitter extends Container {
   private readonly pool: Particle[] = [];
   strength = 1;
+  /** Share of the pool in use; the rest rests, so slow phones draw less. */
+  density = 1;
 
   constructor(private readonly config: EmitterConfig) {
     super();
@@ -34,18 +36,29 @@ export class Emitter extends Container {
       sprite.tint = config.tints[i % config.tints.length] ?? 0xf0e4cc;
       this.addChild(sprite);
       const particle: Particle = { sprite, age: 0, life: 1, vx: 0, vy: 0, seed: Math.random() };
-      config.spawn(particle);
-      particle.age = Math.random() * particle.life;
-      sprite.x += particle.vx * particle.age;
-      sprite.y += particle.vy * particle.age;
       this.pool.push(particle);
+    }
+    // Subclasses finish setting up first; they call scatter() when they need it.
+    if (new.target === Emitter) this.scatter();
+  }
+
+  /** Re-seeds every particle part-way through its life, so none arrive in a clump. */
+  scatter(): void {
+    for (const particle of this.pool) {
+      this.config.spawn(particle);
+      particle.age = Math.random() * particle.life;
+      particle.sprite.x += particle.vx * particle.age;
+      particle.sprite.y += particle.vy * particle.age;
     }
   }
 
   tick(dt: number): void {
     this.visible = this.strength > 0.01;
     if (!this.visible) return;
-    for (const particle of this.pool) {
+    const live = Math.ceil(this.pool.length * this.density);
+    for (const [i, particle] of this.pool.entries()) {
+      particle.sprite.visible = i < live;
+      if (i >= live) continue;
       particle.age += dt;
       if (particle.age >= particle.life) {
         particle.age = 0;

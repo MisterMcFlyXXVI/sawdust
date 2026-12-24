@@ -1,6 +1,7 @@
 /** A large view of one rig with its joints marked, for checking art on a phone. */
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Inspect } from '../engine/store';
+import type { Costume } from '../rigs/costume';
 import type { SkeletalRig } from '../rigs/SkeletalRig';
 import { loadRig } from './assetLoader';
 import { PALETTE } from './palette';
@@ -18,24 +19,26 @@ export class RigInspector extends Container {
     this.addChild(this.backdrop, this.guides, this.labels);
   }
 
-  update(inspect: Inspect | null, dt: number, width: number, height: number): void {
+  update(inspect: Inspect | null, dt: number, width: number, height: number, costume: Costume): void {
     this.visible = inspect !== null;
     if (!inspect) return;
     this.seconds += dt;
-    for (const [role, rig] of this.rigs) if (rig) rig.visible = role === inspect.role;
+    // The Ringmaster is cached per costume, so a rebrand shows here too.
+    const key = inspect.role === 'ringmaster' ? `${inspect.role}:${costume.hat}:${costume.coat}:${costume.mask}` : inspect.role;
+    for (const [id, rig] of this.rigs) if (rig) rig.visible = id === key;
     this.backdrop.clear().rect(0, 0, width, height).fill(PALETTE.cream);
     this.guides.clear();
     this.labels.visible = inspect.guides;
 
-    if (!this.rigs.has(inspect.role)) {
-      this.rigs.set(inspect.role, null);
-      void loadRig(inspect.role).then((rig) => {
+    if (!this.rigs.has(key)) {
+      this.rigs.set(key, null);
+      void loadRig(inspect.role, costume).then((rig) => {
         if (!rig || this.destroyed) return;
         this.addChildAt(rig, 1);
-        this.rigs.set(inspect.role, rig);
+        this.rigs.set(key, rig);
       });
     }
-    const rig = this.rigs.get(inspect.role);
+    const rig = this.rigs.get(key);
     if (!rig) return;
 
     // Space kept for the controls: the chips wrap onto more rows on a narrow screen.

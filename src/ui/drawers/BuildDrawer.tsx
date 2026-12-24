@@ -59,19 +59,20 @@ export function BuildDrawer({ onPicked, onDragging }: Props) {
       <div className="cards">
         {structureTypes.map((type) => {
           const locked = state.tier < type.tier;
+          const barred = type.id === 'menagerie' && state.noAnimals;
           return (
             <button
               key={type.id}
               type="button"
               className="card"
-              disabled={locked || !game.canAfford(type.id)}
+              disabled={locked || barred || !game.canAfford(type.id)}
               onPointerDown={down}
               onPointerMove={move(type.id)}
               onPointerUp={up(type.id)}
               onPointerCancel={cancel}
             >
               <b>{type.name}</b>
-              <span>{locked ? `Tier ${type.tier}` : money(game.price(type.id))}</span>
+              <span>{locked ? `Tier ${type.tier}` : barred ? 'Barred here' : money(game.price(type.id))}</span>
             </button>
           );
         })}

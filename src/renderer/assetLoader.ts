@@ -1,6 +1,7 @@
 /** Loads the game-ready art that scripts/process-art.mjs wrote to assets/generated/. */
 import { Assets, Rectangle, Texture } from 'pixi.js';
 import type { GeneratedIndex } from '../data/types';
+import { costumeFile, type Costume } from '../rigs/costume';
 import { SkeletalRig } from '../rigs/SkeletalRig';
 
 const BASE = `${import.meta.env.BASE_URL}assets/generated`;
@@ -50,9 +51,18 @@ export async function loadImage(index: GeneratedIndex, key: string): Promise<Loa
   }
 }
 
-export async function loadRig(role: string): Promise<SkeletalRig | null> {
+/** @param costume only the Ringmaster has a wardrobe. */
+export async function loadRig(role: string, costume?: Costume): Promise<SkeletalRig | null> {
+  const folder = `${BASE}/rigs/${role}`;
   try {
-    return await SkeletalRig.load(`${BASE}/rigs/${role}`);
+    if (role === 'ringmaster' && costume && (await loadIndex()).wardrobe) {
+      try {
+        return await SkeletalRig.load(folder, (name, file) => costumeFile(name, file, costume));
+      } catch (error) {
+        console.warn('Costume missing; wearing the usual clothes', error);
+      }
+    }
+    return await SkeletalRig.load(folder);
   } catch (error) {
     console.warn(`Could not load rig ${role}`, error);
     return null;

@@ -39,6 +39,15 @@ export interface Show {
   lastApplause: 'thunderous' | 'lukewarm' | null;
 }
 
+/** The Ringmaster's public face. Changed by rebranding. */
+export interface Identity {
+  stageName: string;
+  hat: string;
+  coat: string;
+  mask: boolean;
+  livery: string;
+}
+
 export interface GameState {
   elapsed: number;
   speed: 0 | 1 | 2;
@@ -61,8 +70,18 @@ export interface GameState {
   litter: (GridPoint & { id: number })[];
   show: Show;
   ruckus: (GridPoint & { timer: number; progress: number }) | null;
-  /** Seconds left in the burning-canvas prologue; 0 when not running. */
-  prologue: number;
+  identity: Identity;
+  /** Shows played; day 0 is a Monday. */
+  day: number;
+  /** Rules of the town the show is in. */
+  noAnimals: boolean;
+  rival: boolean;
+  /** Bad press, 0-100. */
+  infamy: number;
+  /** What the show wagon pours: a drink id from modifiers.json. */
+  drink: string;
+  /** Sandbox switch that makes every day a Sunday. */
+  forceSunday: boolean;
   spawnTimer: number;
   serveTimer: number;
   news: string;

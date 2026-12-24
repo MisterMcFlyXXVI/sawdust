@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { campaigns, modes, tiers } from '../../data';
+import { campaignOf } from '../../engine/modifiers';
 import { useGame } from '../useGame';
 
 export function ShowDrawer() {
   const game = useGame();
   const { state } = game;
-  const [confirming, setConfirming] = useState(false);
   const [resetting, setResetting] = useState(false);
   const campaign = campaigns.find((c) => c.id === state.campaignId);
 
@@ -47,24 +47,42 @@ export function ShowDrawer() {
           </select>
         </label>
       )}
+      {state.mode === 'sandbox' && (
+        <>
+          <label className="row">
+            <span>Sandbox weather</span>
+            <select value={state.weatherId} onChange={(event) => game.setRule({ weatherId: event.target.value })}>
+              {campaignOf(state).weather.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="chips">
+            <button type="button" aria-pressed={state.noAnimals} onClick={() => game.setRule({ noAnimals: !state.noAnimals })}>
+              No Animals
+            </button>
+            <button type="button" aria-pressed={state.forceSunday} onClick={() => game.setRule({ forceSunday: !state.forceSunday })}>
+              Sunday Law
+            </button>
+            <button type="button" aria-pressed={state.rival} onClick={() => game.setRule({ rival: !state.rival })}>
+              Rival Bills
+            </button>
+            <button type="button" aria-pressed={state.infamy >= 20} onClick={() => game.setRule({ infamy: state.infamy >= 20 ? 0 : 60 })}>
+              Bad Press
+            </button>
+          </div>
+        </>
+      )}
       <div className="row">
-        <span>{confirming ? 'This burns your lot and starts again at Tier 1.' : 'Prologue: the burning big top.'}</span>
-        <button
-          type="button"
-          className="danger"
-          disabled={state.prologue > 0}
-          onClick={() => {
-            if (confirming) game.startPrologue();
-            setConfirming(!confirming);
-          }}
-        >
-          {confirming ? 'Yes, Burn It' : 'Burn and Rebrand'}
+        <span>The fire, the scandal and a new face. Nothing is lost until you open the new show.</span>
+        <button type="button" onClick={() => game.openStory('prologue')}>
+          Play Prologue
         </button>
-        {confirming && (
-          <button type="button" onClick={() => setConfirming(false)}>
-            Keep It
-          </button>
-        )}
+        <button type="button" onClick={() => game.openStory('disguise')}>
+          Rebrand
+        </button>
       </div>
       <div className="row">
         <span>{resetting ? 'This erases your saved show for good.' : 'Your show is saved on this device as you play.'}</span>

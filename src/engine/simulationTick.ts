@@ -1,8 +1,8 @@
 /** The continuous simulation. Pure game logic: no drawing, no DOM. */
-import { acts, campaigns, roustabouts, tiers } from '../data';
+import { acts, roustabouts, tiers } from '../data';
 import { distance, GATE, isFree, LOT, typeOf } from './grid';
 import { beside, findPath, near } from './pathfinding';
-import { newGame } from './state';
+import { actBanned, actDraw, actRisksFine, campaignOf, conditionOf, crowdFactor, nextDay, stallDemand, weatherOf } from './modifiers';
 import type { Crew, GameState, GridPoint, Guest, Placed, Walker } from './types';
 
 export const DOORS_SECONDS = 30;
@@ -13,12 +13,10 @@ const pick = <T>(list: T[]): T | undefined => list[Math.floor(Math.random() * li
 const ofKind = (s: GameState, kind: string) => s.structures.filter((p) => typeOf(p.type).kind === kind);
 const bigTop = (s: GameState) => ofKind(s, 'show')[0];
 
-export const campaignOf = (s: GameState) => campaigns.find((c) => c.id === s.campaignId) ?? campaigns[0]!;
 export const tierOf = (s: GameState) => tiers[s.tier - 1] ?? tiers[0]!;
-export const weatherOf = (s: GameState) => {
-  const list = campaignOf(s).weather;
-  return list.find((w) => w.id === s.weatherId) ?? list[0]!;
-};
+/** Kerosene or carbon, per lamp post, per minute, in fair weather. */
+export const OIL_PER_LAMP = 0.15;
+export const oilPerMinute = (s: GameState) => ofKind(s, 'light').length * OIL_PER_LAMP * conditionOf(s).oil;
 
 /** Adjacency hook: a stall close to the booth or big top sells half as much again. */
 export function stallBonus(s: GameState, stall: Placed): number {
@@ -31,7 +29,7 @@ export function readiness(s: GameState): number {
   return clamp((s.rigging + s.canvas) / 2 + caller);
 }
 
-function walk(walker: Walker, dt: number, speed: number): boolean {
+export function walk(walker: Walker, dt: number, speed: number): boolean {
   let budget = speed * dt;
   while (budget > 0) {
     const next = walker.path[0];
@@ -75,7 +73,7 @@ function enter(s: GameState, guest: Guest): void {
   if (stall && Math.random() < 0.65 && send(s, guest, beside(stall))) {
     guest.state = 'at_stall';
     const sale = typeOf(stall.type).kind === 'concession' ? 0.15 : 0.1;
-    s.cash += sale * stallBonus(s, stall);
+    s.cash += sale * stallBonus(s, stall) * stallDemand(s, stall.type);
     guest.timer = 2 + Math.random() * 3;
     return;
   }
@@ -91,7 +89,8 @@ function watch(s: GameState, guest: Guest): void {
 function stepGuests(s: GameState, dt: number): void {
   const booth = ofKind(s, 'ticket')[0];
   const campaign = campaignOf(s);
-  const crowd = campaign.ordinances.reduce((n, o) => (n * o.crowdPct) / 100, weatherOf(s).crowdPct / 100);
+  const crowd = crowdFactor(s);
+  const pace = conditionOf(s).move;
 
   s.spawnTimer -= dt;
   if (s.spawnTimer <= 0) {
@@ -118,7 +117,7 @@ function stepGuests(s: GameState, dt: number): void {
   }
 
   for (const guest of s.guests) {
-    const arrived = walk(guest, dt, 1.5);
+    const arrived = walk(guest, dt, 1.5 * pace);
     if (guest.state === 'arriving' && arrived) guest.state = 'queueing';
     else if (guest.state === 'queueing') {
       guest.timer -= dt;
@@ -156,34 +155,48 @@ function stepShow(s: GameState, dt: number): void {
     show.timer = 14;
     s.news = 'The show is on!';
   } else {
-    const act = acts.find((a) => a.id === show.actId) ?? acts[0]!;
-    const audience = s.guests.filter((g) => g.state === 'watching');
-    if (audience.length > 0) {
-      // Tier parity: a stale act, or one too big for the outfit, falls flat.
-      const good = readiness(s) >= READY && act.tier <= s.tier && act.tier >= s.tier - 1;
-      show.lastApplause = good ? 'thunderous' : 'lukewarm';
-      s.reputation = clamp(s.reputation + (good ? 3 : -2));
-      s.buzz = clamp(s.buzz + (good ? 12 : -8));
-      if (good) s.cash += audience.length * 0.25;
-      s.news = good ? `${act.name}: thunderous applause!` : `${act.name}: lukewarm applause.`;
-    }
-    for (const guest of audience) leave(s, guest);
+    playAct(s);
+    for (const guest of s.guests.filter((g) => g.state === 'watching')) leave(s, guest);
     const wear = weatherOf(s).wearPct / 100;
     s.rigging = clamp(s.rigging - 25 * wear);
     s.canvas = clamp(s.canvas - 20 * wear);
     show.phase = 'doors';
     show.timer = DOORS_SECONDS;
+    nextDay(s);
+  }
+}
 
-    const weather = campaignOf(s).weather;
-    let roll = Math.random() * weather.reduce((n, w) => n + w.weight, 0);
-    s.weatherId = (weather.find((w) => (roll -= w.weight) <= 0) ?? weather[0]!).id;
+function playAct(s: GameState): void {
+  const show = s.show;
+  const act = acts.find((a) => a.id === show.actId) ?? acts[0]!;
+  const audience = s.guests.filter((g) => g.state === 'watching').length;
+  if (audience === 0) return;
+  if (actBanned(s, act)) {
+    show.lastApplause = 'lukewarm';
+    s.reputation = clamp(s.reputation - 1);
+    s.news = `No animals in this town: the ${act.name} stays in the wagons.`;
+    return;
+  }
+  // Tier parity: a stale act, or one too big for the outfit, falls flat.
+  const good = readiness(s) >= READY && act.tier <= s.tier && act.tier >= s.tier - 1;
+  const draw = actDraw(s, act);
+  show.lastApplause = good ? 'thunderous' : 'lukewarm';
+  s.reputation = clamp(s.reputation + (good ? 3 * draw : -2));
+  s.buzz = clamp(s.buzz + (good ? 12 * draw : -8));
+  if (good) s.cash += audience * 0.25 * draw;
+  s.news = good ? `${act.name}: thunderous applause!` : `${act.name}: lukewarm applause.`;
+  if (actRisksFine(s, act) && Math.random() < 0.7) {
+    const fine = 10 + 5 * s.tier;
+    if (s.mode !== 'sandbox') s.cash = Math.max(0, s.cash - fine);
+    s.infamy = clamp(s.infamy + 20);
+    s.news = `Sunday law! The constable fines the show $${fine}.`;
   }
 }
 
 /** Wander to a random free cell inside the patrol zone. */
 function patrol(s: GameState, crew: Crew, dt: number): void {
   crew.state = 'patrol';
-  if (!walk(crew, dt, 1.2)) {
+  if (!walk(crew, dt, 1.2 * conditionOf(s).move)) {
     crew.anim = 'walk';
     return;
   }
@@ -209,7 +222,7 @@ function attend(s: GameState, crew: Crew, dt: number, goal: (p: GridPoint) => bo
     return false;
   }
   crew.state = 'task';
-  if (!walk(crew, dt, 1.6)) {
+  if (!walk(crew, dt, 1.6 * conditionOf(s).move)) {
     crew.anim = 'walk';
     return false;
   }
@@ -219,7 +232,7 @@ function attend(s: GameState, crew: Crew, dt: number, goal: (p: GridPoint) => bo
 
 function stepCrew(s: GameState, dt: number): void {
   const tent = bigTop(s);
-  const haste = s.mode === 'winter_quarters' ? 2 : 1;
+  const haste = (s.mode === 'winter_quarters' ? 2 : 1) * conditionOf(s).repair;
   for (const crew of s.crew) {
     if (crew.role === 'bouncer' && s.ruckus) {
       if (attend(s, crew, dt, near(s.ruckus, 1))) {
@@ -270,6 +283,7 @@ function stepRuckus(s: GameState, dt: number): void {
       s.ruckus = null;
       s.reputation = clamp(s.reputation - 6);
       s.buzz = clamp(s.buzz - 5);
+      s.infamy = clamp(s.infamy + 10);
       s.news = 'The brawl spread. Folks went home sore.';
     }
     return;
@@ -281,33 +295,14 @@ function stepRuckus(s: GameState, dt: number): void {
   }
 }
 
-/** Burns the old outfit and starts a rebranded Tier 1 show. */
-function rebrand(s: GameState): void {
-  const rebrands = s.rebrands + 1;
-  const names = ['Phoenix Medicine Show', 'New Wonder Show', 'Resurrected Circus'];
-  Object.assign(s, newGame({
-    speed: s.speed, mode: s.mode, campaignId: s.campaignId, stopIndex: s.stopIndex,
-    rebrands, showName: names[(rebrands - 1) % names.length]!,
-    cash: 150 + 25 * rebrands, nextId: s.nextId,
-    news: 'From the ashes, a new name on the wagons.',
-  }));
-}
-
 /** Advances the game by `dt` seconds (already scaled by the speed control). */
 export function simulationTick(s: GameState, dt: number): void {
   if (dt <= 0) return;
   s.elapsed += dt;
 
-  if (s.prologue > 0) {
-    s.prologue -= dt;
-    for (const guest of s.guests) walk(guest, dt, 2.6);
-    if (s.prologue <= 0) rebrand(s);
-    return;
-  }
-
   const wages = s.crew.reduce((n, c) => n + (roustabouts.find((r) => r.id === c.role)?.wagePerMinute ?? 0), 0);
   if (s.mode !== 'sandbox') {
-    s.cash = Math.max(0, s.cash - (wages / 60) * (s.mode === 'winter_quarters' ? 0.5 : 1) * dt);
+    s.cash = Math.max(0, s.cash - (wages / 60) * (s.mode === 'winter_quarters' ? 0.5 : 1) * dt - (oilPerMinute(s) / 60) * dt);
   }
 
   if (s.mode !== 'winter_quarters') {

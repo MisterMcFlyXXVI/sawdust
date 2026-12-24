@@ -1,12 +1,12 @@
 /** localStorage persistence with a schema version guard. Anything odd = fresh game. */
-import { acts, campaigns, modes, roustabouts, structureTypes, tiers } from '../data';
+import { acts, campaigns, identityOptions, modes, modifierData, roustabouts, structureTypes, tiers, wardrobe } from '../data';
 import { fits } from './grid';
-import { crewMember, newGame } from './state';
-import type { GameState, Placed } from './types';
+import { crewMember, DEFAULT_IDENTITY, newGame } from './state';
+import type { GameState, Identity, Placed } from './types';
 
 const KEY = 'sawdust.save';
-/** Raise this when the saved shape changes. */
-const VERSION = 1;
+/** Raise this when the saved shape changes, and teach deserialize the old one. */
+const VERSION = 2;
 
 export interface Lighting {
   /** 0 = day, 0.5 = dusk, 1 = night */
@@ -16,7 +16,7 @@ export interface Lighting {
 
 interface SaveFile {
   version: number;
-  game: Pick<GameState, 'mode' | 'campaignId' | 'stopIndex' | 'showName' | 'rebrands' | 'tier' | 'cash' | 'reputation' | 'buzz' | 'rigging' | 'canvas' | 'weatherId' | 'structures' | 'nextId'> & {
+  game: Pick<GameState, 'mode' | 'campaignId' | 'stopIndex' | 'showName' | 'rebrands' | 'tier' | 'cash' | 'reputation' | 'buzz' | 'rigging' | 'canvas' | 'weatherId' | 'structures' | 'nextId' | 'identity' | 'day' | 'noAnimals' | 'rival' | 'infamy' | 'drink' | 'forceSunday'> & {
     actId: string;
     crew: { role: string; zone: { col: number; row: number; radius: number } }[];
   };
@@ -31,11 +31,12 @@ function check(condition: unknown): asserts condition {
 const number = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
 
 export function serialize(state: GameState, lighting: Lighting): string {
-  const { mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId } = state;
+  const { mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId, identity, day, noAnimals, rival, infamy, drink, forceSunday } = state;
   const file: SaveFile = {
     version: VERSION,
     game: {
       mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId,
+      identity, day, noAnimals, rival, infamy, drink, forceSunday,
       actId: state.show.actId,
       crew: state.crew.map(({ role, zone }) => ({ role, zone })),
     },
@@ -44,10 +45,24 @@ export function serialize(state: GameState, lighting: Lighting): string {
   return JSON.stringify(file);
 }
 
+/** A damaged or retired costume choice falls back piece by piece, not the whole save. */
+function identityFrom(saved: Partial<Identity> | undefined): Identity {
+  const known = (list: { id: string }[], id: unknown, fallback: string) => (list.some((o) => o.id === id) ? (id as string) : fallback);
+  const name = typeof saved?.stageName === 'string' ? saved.stageName.trim().slice(0, 28) : '';
+  return {
+    stageName: name || DEFAULT_IDENTITY.stageName,
+    hat: known(wardrobe.hats, saved?.hat, DEFAULT_IDENTITY.hat),
+    coat: known(wardrobe.coats, saved?.coat, DEFAULT_IDENTITY.coat),
+    mask: saved?.mask === true,
+    livery: known(identityOptions.liveries, saved?.livery, DEFAULT_IDENTITY.livery),
+  };
+}
+
 /** Throws on anything corrupt, from another version, or no longer valid. */
 export function deserialize(text: string): { state: GameState; lighting: Lighting } {
   const file = JSON.parse(text) as SaveFile;
-  check(file?.version === VERSION);
+  // Version 1 had no town rules or identity; those take their defaults below.
+  check(file?.version === 1 || file?.version === VERSION);
   const g = file.game;
   check(modes.some((m) => m.id === g.mode));
   const campaign = campaigns.find((c) => c.id === g.campaignId);
@@ -76,6 +91,13 @@ export function deserialize(text: string): { state: GameState; lighting: Lightin
     tier: g.tier, cash: g.cash, reputation: g.reputation, buzz: g.buzz, rigging: g.rigging, canvas: g.canvas,
     weatherId: g.weatherId, structures: placed, crew,
     nextId: Math.max(g.nextId, ...placed.map((p) => p.id + 1)),
+    identity: identityFrom(g.identity),
+    day: number(g.day, 0, 1e9) ? Math.floor(g.day) : 0,
+    noAnimals: g.noAnimals === true,
+    rival: g.rival === true,
+    infamy: number(g.infamy, 0, 100) ? g.infamy : 0,
+    drink: modifierData.drinks.some((d) => d.id === g.drink) ? g.drink : 'hot',
+    forceSunday: g.mode === 'sandbox' && g.forceSunday === true,
     news: 'Welcome back. The wagons are where you left them.',
   });
   if (acts.some((a) => a.id === g.actId)) state.show.actId = g.actId;
@@ -83,14 +105,22 @@ export function deserialize(text: string): { state: GameState; lighting: Lightin
   return { state, lighting: { time, grid: file.lighting?.grid === true } };
 }
 
-export function load(): { state: GameState; lighting: Lighting } {
+/** `fresh` is true when this device has never held a show. */
+export function load(): { state: GameState; lighting: Lighting; fresh: boolean } {
+  let text: string | null = null;
   try {
-    const text = localStorage.getItem(KEY);
-    if (text) return deserialize(text);
+    text = localStorage.getItem(KEY);
+    if (text) return { ...deserialize(text), fresh: false };
   } catch (error) {
     console.warn('Starting a new game:', error);
+    try {
+      // Keep the unreadable save: the next write replaces the original.
+      if (text) localStorage.setItem(`${KEY}.bak`, text);
+    } catch {
+      // Storage is full or blocked; nothing more to do.
+    }
   }
-  return { state: newGame(), lighting: { ...DEFAULT_LIGHTING } };
+  return { state: newGame(), lighting: { ...DEFAULT_LIGHTING }, fresh: text === null };
 }
 
 export function store(state: GameState, lighting: Lighting): void {
