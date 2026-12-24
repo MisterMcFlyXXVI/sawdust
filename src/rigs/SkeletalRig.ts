@@ -34,6 +34,19 @@ export class SkeletalRig extends Container {
     return this.rig.canvas;
   }
 
+  /**
+   * Mirrors the whole rig about its feet. Draw order and attachment offsets
+   * mirror with it, so the near arm stays the near arm in both directions.
+   */
+  face(facing: 1 | -1, scale: number): void {
+    this.scale.set(facing * scale, scale);
+  }
+
+  /** Current rotation points, relative to the feet, for the calibration view. */
+  joints(): { name: string; x: number; y: number }[] {
+    return this.pieces.filter(({ part }) => !part.follows).map(({ part, sprite }) => ({ name: part.name, x: sprite.x, y: sprite.y }));
+  }
+
   tick(seconds: number): void {
     const animation = this.rig.animations[this.animation];
     if (!animation) return;

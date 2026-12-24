@@ -24,8 +24,6 @@ export interface RigAnimation {
 
 /** Shape of public/assets/rigs/<name>/rig.json. */
 export interface RigDefinition {
-  /** Sheet-slicing offsets; see scripts/process-art.mjs. */
-  build?: { hip?: number; neck?: number; hem?: number };
   canvas: number;
   frameSize: number;
   parts: RigPart[];

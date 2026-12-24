@@ -1,7 +1,6 @@
 {
   "canvas": 512,
   "frameSize": 256,
-  "build": {"hip": 0.8, "neck": 0.1},
   "parts": [
     {"name": "arm_back", "file": "arm_back.png", "pivot": [280, 250]},
     {"name": "leg_back", "file": "leg_back.png", "pivot": [284, 370]},

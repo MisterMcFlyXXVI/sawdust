@@ -111,120 +111,92 @@ const FEET = 480;
  * the fourth is the NEAR arm. "back" and "front" name the draw layer.
  */
 const CELLS = ['head', 'torso', 'arm_back', 'arm_front', 'leg_front', 'leg_back'];
-/** Draw order, back to front. */
-const ORDER = ['arm_back', 'leg_back', 'leg_front', 'torso', 'head', 'arm_front'];
-/**
- * Torso fractions: hip = where the legs join, neck = where the head sits,
- * hem = below this line the torso (coat tails) hangs behind the legs.
- * Override any of them with "build" in a role's rig.json.
- */
-const BUILD = { hip: 0.82, neck: 0.1, hem: 1 };
+/** Joints, sizes and draw order per role. Explained in ART_BIBLE.md. */
+const RIG_MANIFESTS = JSON.parse(await readFile('src/rigs/manifests.json', 'utf8'));
+/** Canvas pixels from the ground to the neck at roleScale 1: the shared height. */
+const SPAN = 292;
 
 const solid = (image, x, y) => image.data[(y * image.width + x) * 4 + 3] >= 96;
 
-/** Average point of the solid pixels inside a window given in box fractions. */
-function centre(image, box, x0, x1, y0, y1) {
-  let sumX = 0;
-  let sumY = 0;
-  let count = 0;
-  for (let y = Math.round(box.top + box.height * y0); y < box.top + box.height * y1; y++) {
-    for (let x = Math.round(box.left + box.width * x0); x < box.left + box.width * x1; x++) {
-      if (!solid(image, x, y)) continue;
-      sumX += x - box.left;
-      sumY += y - box.top;
-      count++;
-    }
-  }
-  return count ? [sumX / count, sumY / count] : [(box.width * (x0 + x1)) / 2, (box.height * (y0 + y1)) / 2];
-}
-
-/**
- * The shoulder is at the top of the side where the arm was cut from the body.
- * Looking only at that side means a raised broom handle is not mistaken for it.
- */
-function shoulderOf(image, box, side, depth) {
-  const [x0, x1] = side === 'left' ? [0, 0.3] : [0.7, 1];
-  let top = box.height;
-  for (let y = box.top; y < box.top + box.height && top === box.height; y++) {
-    for (let x = Math.round(box.left + box.width * x0); x < box.left + box.width * x1; x++) {
-      if (solid(image, x, y)) {
-        top = y - box.top;
-        break;
-      }
-    }
-  }
-  const wide = side === 'left' ? [0, 0.45] : [0.55, 1];
-  const [x] = centre(image, box, ...wide, top / box.height, Math.min(1, (top + depth) / box.height));
-  return [x, top + depth * 0.6];
-}
-
-async function sliceSheet(file, folder, rig) {
-  const image = await keyed(file);
+/** Splits the sheet into trimmed parts. Problems are logged, never rejected. */
+function cells(image, file) {
   const cellWidth = Math.floor(image.width / 3);
   const cellHeight = Math.floor(image.height / 2);
   const boxes = {};
+  if (Math.min(image.data[0], image.data[2]) - image.data[1] <= 180 && image.data[3] > 0) {
+    console.warn(`  note: ${file} has no magenta or transparent corner; the background will show`);
+  }
   CELLS.forEach((name, i) => {
     const left = (i % 3) * cellWidth;
     const top = Math.floor(i / 3) * cellHeight;
-    boxes[name] = bounds(image, { left, top, right: left + cellWidth, bottom: top + cellHeight });
-    if (!boxes[name]) throw new Error(`${file}: the ${name} cell is empty`);
+    const right = left + cellWidth;
+    const bottom = top + cellHeight;
+    let box = bounds(image, { left, top, right, bottom });
+    if (!box) {
+      console.warn(`  note: the ${name} cell of ${file} is empty; that part is left out`);
+      box = { left, top, width: 1, height: 1 };
+    } else if (box.left === left || box.top === top || box.left + box.width === right || box.top + box.height === bottom) {
+      console.warn(`  note: ${name} touches the edge of its cell and may be cut off`);
+    }
+    boxes[name] = box;
+    console.log(`  ${name}: ${box.width}x${box.height}`);
   });
-  const build = { ...BUILD, ...rig.build };
+  return boxes;
+}
 
-  // One scale for every part, so the whole figure stands about 430px tall.
-  const legs = (boxes.leg_front.height + boxes.leg_back.height) / 2;
-  const scale = 430 / (legs * 0.9 + boxes.torso.height * (build.hip - build.neck) + boxes.head.height * 0.92);
-  const size = (name) => [boxes[name].width * scale, boxes[name].height * scale];
+async function sliceSheet(file, folder, role, rig) {
+  const image = await keyed(file);
+  const boxes = cells(image, file);
+  const { roleScale, parts } = RIG_MANIFESTS[role];
+  const { torso } = parts;
+  const { joints } = torso;
+
+  // Every role gets the same neck-to-ground height, whatever its sheet's size.
+  const legDrop = boxes.leg_front.height * parts.leg_front.partScale * (1 - parts.leg_front.anchorY);
+  const trunk = boxes.torso.height * torso.partScale * (joints.hipNear[1] - joints.neck[1]);
+  const scale = (SPAN * roleScale) / (legDrop + trunk);
+  const size = (name) => [
+    Math.max(1, boxes[name].width * scale * parts[name].partScale),
+    Math.max(1, boxes[name].height * scale * parts[name].partScale),
+  ];
 
   const [torsoWidth, torsoHeight] = size('torso');
-  const hipY = FEET - legs * scale * 0.9;
-  const torsoTop = hipY - torsoHeight * build.hip;
-  const hipCentre = centre(image, boxes.torso, 0, 1, build.hip - 0.12, build.hip)[0] * scale;
-  const torsoLeft = CANVAS / 2 - hipCentre;
-  const neckX = torsoLeft + centre(image, boxes.torso, 0, 1, 0, 0.08)[0] * scale;
-
-  /** joint = point inside the part (scaled px); at = where it lands on the canvas. */
-  const neck = centre(image, boxes.head, 0, 1, 0.9, 1)[0] * scale;
-  const place = {
-    head: { joint: [neck, size('head')[1] * 0.92], at: [neckX, torsoTop + torsoHeight * build.neck] },
-    torso: { joint: [hipCentre, torsoHeight * build.hip], at: [CANVAS / 2, hipY] },
-  };
-  // Near arm sits in the armhole on the left, far arm behind the right shoulder.
-  for (const [name, cut, across] of [['arm_front', 'right', 0.2], ['arm_back', 'left', 0.76]]) {
-    const joint = shoulderOf(image, boxes[name], cut, (torsoHeight / scale) * 0.16).map((v) => v * scale);
-    place[name] = { joint, at: [torsoLeft + torsoWidth * across, torsoTop + torsoHeight * 0.22] };
-  }
-  for (const [name, side] of [['leg_front', -1], ['leg_back', 1]]) {
-    const joint = [centre(image, boxes[name], 0, 1, 0.02, 0.14)[0] * scale, size(name)[1] * 0.1];
-    // Feet land exactly on the ground line.
-    place[name] = { joint, at: [CANVAS / 2 + side * torsoWidth * 0.15, FEET - (size(name)[1] - joint[1])] };
-  }
+  const hipY = FEET - legDrop * scale;
+  const torsoLeft = CANVAS / 2 - torso.anchorX * torsoWidth + torso.offsetX * torsoWidth;
+  const torsoTop = hipY - joints.hipNear[1] * torsoHeight + torso.offsetY * torsoHeight;
+  const joint = (name) => [torsoLeft + joints[name][0] * torsoWidth, torsoTop + joints[name][1] * torsoHeight];
+  const parent = { head: 'neck', arm_front: 'shoulderNear', arm_back: 'shoulderFar', leg_front: 'hipNear', leg_back: 'hipFar' };
 
   const pivots = {};
   const blank = () => sharp({ create: { width: CANVAS, height: CANVAS, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } });
   for (const name of CELLS) {
-    const [width, height] = size(name).map(Math.round);
-    const { joint, at } = place[name];
-    const left = Math.round(at[0] - joint[0]);
-    const top = Math.round(at[1] - joint[1]);
+    const spec = parts[name];
+    const [width, height] = size(name).map((v) => Math.max(1, Math.round(v)));
+    let at;
+    if (name === 'torso') {
+      at = [torsoLeft + spec.anchorX * torsoWidth, torsoTop + spec.anchorY * torsoHeight];
+    } else {
+      const [x, y] = joint(parent[name]);
+      // Feet stay on the ground line; a leg's offsetY lifts or lowers its foot.
+      const grounded = name.startsWith('leg') ? FEET - height * (1 - spec.anchorY) : y;
+      at = [x + spec.offsetX * torsoWidth, grounded + spec.offsetY * torsoHeight];
+    }
+    const left = Math.round(at[0] - spec.anchorX * width);
+    const top = Math.round(at[1] - spec.anchorY * height);
     const part = await raw(image).extract(boxes[name]).resize(width, height, { fit: 'fill' }).png().toBuffer();
     await blank().composite([{ input: part, left, top }]).png().toFile(path.join(folder, `${name}.png`));
     pivots[name] = at.map(Math.round);
-    if (name === 'torso' && build.hem < 1) {
+    if (name === 'torso' && spec.hem) {
       // The front of the coat, down to the hem, drawn again over the legs.
-      const front = await sharp(part).extract({ left: 0, top: 0, width, height: Math.round(height * build.hem) }).png().toBuffer();
+      const front = await sharp(part).extract({ left: 0, top: 0, width, height: Math.round(height * spec.hem) }).png().toBuffer();
       await blank().composite([{ input: front, left, top }]).png().toFile(path.join(folder, 'coat_front.png'));
     }
   }
 
-  const layers = ORDER.map((name) => ({ name, file: `${name}.png`, pivot: pivots[name] }));
-  if (build.hem < 1) {
-    // Tails go behind both legs; the coat front stays over them.
-    const torso = layers.splice(layers.findIndex((p) => p.name === 'torso'), 1)[0];
-    layers.splice(1, 0, torso);
-    layers.splice(layers.findIndex((p) => p.name === 'head'), 0, { name: 'coat_front', file: 'coat_front.png', pivot: pivots.torso, follows: 'torso' });
-  }
-  return { ...rig, parts: layers };
+  const layers = CELLS.map((name) => ({ name, file: `${name}.png`, pivot: pivots[name], z: parts[name].zIndex }));
+  if (torso.hem) layers.push({ name: 'coat_front', file: 'coat_front.png', pivot: pivots.torso, follows: 'torso', z: torso.coatZIndex });
+  layers.sort((a, b) => a.z - b.z);
+  return { ...rig, parts: layers.map(({ z, ...layer }) => layer) };
 }
 
 const ACCENTS = { ringmaster: '#9E2B25', sweeper: '#4A3222', rigger: '#1F5C66', canvas_crew: '#D49A2A', bouncer: '#1B2838' };
@@ -246,11 +218,13 @@ async function silhouette(role, folder, rig) {
       shape('M204 150 Q220 148 226 136 Q232 82 262 82 Q296 82 296 138 Q306 148 320 150 Q262 172 204 150Z', '#1E1A18'),
     arm_front: arm(230, accent),
   };
+  const size = RIG_MANIFESTS[role]?.roleScale ?? 1;
   for (const [name, body] of Object.entries(art)) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><defs><pattern id="h" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V11" stroke="#1B2838" stroke-width="3" opacity="0.5"/></pattern></defs>${body}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><defs><pattern id="h" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V11" stroke="#1B2838" stroke-width="3" opacity="0.5"/></pattern></defs><g transform="translate(256 ${FEET}) scale(${size}) translate(-256 ${-FEET})">${body}</g></svg>`;
     await sharp(Buffer.from(svg)).png().toFile(path.join(folder, `${name}.png`));
   }
-  return rig;
+  const scaled = ([x, y]) => [Math.round(256 + (x - 256) * size), Math.round(FEET + (y - FEET) * size)];
+  return { ...rig, parts: rig.parts.map((p) => ({ ...p, pivot: scaled(p.pivot) })) };
 }
 
 async function character(role) {
@@ -264,7 +238,7 @@ async function character(role) {
   let result;
   let kind;
   if (sheet) {
-    result = await sliceSheet(sheet, folder, rig);
+    result = await sliceSheet(sheet, folder, role, rig);
     kind = 'sheet';
   } else if (parts.every(Boolean)) {
     await Promise.all(parts.map((file, i) => sharp(file).png().toFile(path.join(folder, rig.parts[i].file))));

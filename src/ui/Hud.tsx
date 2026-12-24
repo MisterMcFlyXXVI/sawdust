@@ -5,6 +5,7 @@ import { BuildDrawer } from './drawers/BuildDrawer';
 import { CrewDrawer } from './drawers/CrewDrawer';
 import { LedgerDrawer } from './drawers/LedgerDrawer';
 import { ShowDrawer } from './drawers/ShowDrawer';
+import { RigCheck } from './RigCheck';
 import { money, useGame } from './useGame';
 
 interface HudProps {
@@ -38,6 +39,8 @@ export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
   }, [palette]);
 
   const closeTab = () => setTab(null);
+
+  if (game.inspect) return <RigCheck />;
 
   return (
     <>

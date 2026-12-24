@@ -125,10 +125,23 @@ The build cuts the sheet into layers, drawn back to front: far arm, far leg,
 near leg, torso, head, near arm. It stands the figure on y = 480. A role with no
 art shows a silhouette.
 
-If a new character's joints look off, set `"build"` in its `rig.json`. Values are
-fractions of the torso height from its top: `hip` (where legs join), `neck`
-(where the head sits) and `hem` (below this the torso hangs behind the legs, for
-tailcoats; 1 means none).
+### Tuning joints: `src/rigs/manifests.json`
+
+One entry per role. All characters stand the same neck-to-ground height times
+`roleScale`; hats and hair add on top.
+
+| Field | Meaning |
+| ----- | ------- |
+| `anchorX`, `anchorY` | Joint inside the trimmed part, 0 to 1 from its top left |
+| `offsetX`, `offsetY` | Nudge from the parent joint, in torso widths and heights. On a leg, `offsetY` lifts or lowers the foot |
+| `zIndex` | Draw order, higher is nearer |
+| `partScale` | Size trim for one part |
+| `torso.joints` | Where the neck, shoulders and hips are on the torso |
+| `torso.hem`, `torso.coatZIndex` | Tailcoats: the coat above `hem` is drawn again at `coatZIndex` |
+
+To check the result, open **Show**, then **Rig Check**. A new sheet with a very
+different pose may need its anchors adjusted. The `bouncer` and
+`canvas_crew` entries are untested starting values until they have art.
 
 Movements (`idle`, `walk`, `work`) are in each folder's `rig.json`.
 

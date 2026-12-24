@@ -84,6 +84,12 @@ export function ShowDrawer() {
           </button>
         )}
       </div>
+      <div className="row">
+        <span>Check how each character is jointed.</span>
+        <button type="button" onClick={() => game.setInspect({ role: game.selectedRole ?? 'ringmaster', anim: 'idle', facing: 1, guides: true })}>
+          Rig Check
+        </button>
+      </div>
     </>
   );
 }

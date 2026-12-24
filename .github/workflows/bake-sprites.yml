@@ -9,6 +9,7 @@ on:
       - 'scripts/bake-sprites.mjs'
       - 'scripts/process-art.mjs'
       - 'src/data/assets.json'
+      - 'src/rigs/manifests.json'
       - 'scripts/bpy/**'
       - '.github/workflows/bake-sprites.yml'
   workflow_dispatch:

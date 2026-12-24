@@ -20,6 +20,13 @@ export const HIRE_FEE = 10;
 const ESSENTIAL = ['booth_ticket', 'big_top'];
 const AUTOSAVE_SECONDS = 5;
 
+export interface Inspect {
+  role: string;
+  anim: 'idle' | 'walk' | 'work';
+  facing: 1 | -1;
+  guides: boolean;
+}
+
 export class GameStore {
   readonly state: GameState;
   readonly lighting: Lighting;
@@ -31,6 +38,8 @@ export class GameStore {
   /** Set by the renderer: converts a screen point to a grid cell. */
   cellAt: (clientX: number, clientY: number) => GridPoint | null = () => null;
 
+  /** Rig calibration view. A debug aid, so never saved. */
+  inspect: Inspect | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private sinceSave = 0;
   private version = 0;
@@ -60,6 +69,13 @@ export class GameStore {
     this.lighting.time = time;
     this.lighting.grid = grid;
     this.queueSave();
+  }
+
+  setInspect(inspect: Inspect | null) {
+    this.inspect = inspect;
+    this.placement = null;
+    this.settingPatrol = false;
+    this.emit();
   }
 
   /** Throws the saved show away and starts again. */

@@ -8,6 +8,7 @@ import type { GridPoint, Walker } from '../engine/types';
 import type { SkeletalRig } from '../rigs/SkeletalRig';
 import { loadImage, loadIndex, loadRig, type LoadedSprite } from './assetLoader';
 import * as fallback from './fallbackArt';
+import { RigInspector } from './RigInspector';
 import { lightingAt, withFire } from './lighting';
 import { Emitter } from './particles';
 import { PALETTE, rgba } from './palette';
@@ -81,6 +82,7 @@ export class DioramaScene {
   private readonly crew = new Map<string, Figure & { rig: SkeletalRig }>();
   private readonly crowd = fallback.crowdArt();
   private readonly ghost = new Sprite();
+  private readonly inspector = new RigInspector();
   private smokeSources: { x: number; y: number }[] = [];
   private fireAt = { x: 0, y: 100 };
 
@@ -143,6 +145,8 @@ export class DioramaScene {
     this.grading.addChild(this.wash, this.flatWash, this.grain, this.vignette);
 
     app.stage.addChild(this.ground, this.world, this.atmosphere, this.grading);
+    // Debug view, above the four diorama layers.
+    app.stage.addChild(this.inspector);
     this.layout();
     app.renderer.on('resize', this.layout);
     app.ticker.add(this.tick);
@@ -363,7 +367,7 @@ export class DioramaScene {
       if (!figure) continue;
       this.stride(figure, member);
       const scale = CREW_HEIGHT / (figure.rig.canvasSize * (430 / 512));
-      figure.rig.scale.set(member.facingLeft ? -scale : scale, scale);
+      figure.rig.face(member.facingLeft ? -1 : 1, scale);
       figure.rig.animation = member.anim;
       figure.rig.tick(state.elapsed);
     }
@@ -550,6 +554,7 @@ export class DioramaScene {
     if (!this.ready) return;
 
     this.game.advance(dt);
+    this.inspector.update(this.game.inspect, dt, this.app.screen.width, this.app.screen.height);
     this.syncBuildings();
     this.syncPeople(t);
     this.drawMarkers(t);
