@@ -103,6 +103,12 @@ export function ShowDrawer() {
         )}
       </div>
       <div className="row">
+        <span>Show frames per second on this phone.</span>
+        <button type="button" aria-pressed={game.showPerf} onClick={() => game.togglePerf()}>
+          Frame Readout
+        </button>
+      </div>
+      <div className="row">
         <span>Check how each character is jointed.</span>
         <button type="button" onClick={() => game.setInspect({ role: game.selectedRole ?? 'ringmaster', anim: 'idle', facing: 1, guides: true })}>
           Rig Check

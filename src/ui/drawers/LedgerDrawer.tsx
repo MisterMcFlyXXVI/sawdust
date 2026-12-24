@@ -1,5 +1,5 @@
 import { modifierData, roustabouts, tiers } from '../../data';
-import { campaignOf, conditionOf, DAYS, notices, weatherOf } from '../../engine/modifiers';
+import { brewPerMinute, campaignOf, conditionOf, DAYS, drinkSuits, feeFor, notices, townPressure, weatherOf } from '../../engine/modifiers';
 import { oilPerMinute, readiness, tierOf } from '../../engine/simulationTick';
 import { EDITOR_FEE, PASTE_OVER_FEE } from '../../engine/store';
 import { Meter } from '../Meter';
@@ -13,10 +13,13 @@ export function LedgerDrawer() {
 
   const free = state.mode === 'sandbox';
   const inForce = notices(state);
+  const pasteFee = feeFor(state, PASTE_OVER_FEE);
+  const editorFee = feeFor(state, EDITOR_FEE);
+  const bare = (state.rebrands ? state.showName : 'Sawdust').replace(/^the(\s+|$)/i, '') || 'Show';
 
   return (
     <>
-      <h2 className="gazette">The {state.rebrands ? state.showName.replace(/^the\s+/i, '') : 'Sawdust'} Gazette</h2>
+      <h2 className="gazette">The {bare} Gazette</h2>
       <p>
         Presented by <b>{state.identity.stageName}</b>. {DAYS[state.day % 7]}, {weatherOf(state).name}.
       </p>
@@ -31,8 +34,9 @@ export function LedgerDrawer() {
       <Meter label="Reputation" value={state.reputation} />
       <Meter label="Buzz" value={state.buzz} />
       <Meter label="Readiness" value={readiness(state)} />
+      {!free && <Meter label="Town worn out" value={Math.min(100, townPressure(state))} />}
       <p>
-        Ticket {money(tierOf(state).ticketPrice)}. Wages {money(wages)} and lamp oil {money(oilPerMinute(state))} a minute. {state.guests.length} guests on the lot.
+        Ticket {money(tierOf(state).ticketPrice)}. Wages {money(wages)} lamp oil {money(oilPerMinute(state))} and coal or ice {money(brewPerMinute(state))} a minute. {state.guests.length} guests on the lot.
       </p>
       {inForce.map((n) => (
         <p key={n.id}>
@@ -41,7 +45,7 @@ export function LedgerDrawer() {
       ))}
       <p>{campaignOf(state).ordinances.map((o) => `${o.name}: ${o.summary}`).join(' ')}</p>
       <div className="row">
-        <span>The wagon pours{conditionOf(state).drink && (conditionOf(state).drink === state.drink ? ' (just the thing)' : ' (poor sellers today)')}</span>
+        <span>The wagon pours{conditionOf(state).drink && (drinkSuits(state) ? ' (just the thing)' : ' (poor sellers today)')}</span>
         {modifierData.drinks.map((d) => (
           <button key={d.id} type="button" aria-pressed={state.drink === d.id} onClick={() => game.setDrink(d.id)}>
             {d.name}
@@ -51,13 +55,13 @@ export function LedgerDrawer() {
       {(state.rival || state.infamy >= 20) && (
         <div className="chips">
           {state.rival && (
-            <button type="button" disabled={!free && state.cash < PASTE_OVER_FEE} onClick={() => game.pasteOver()}>
-              Paste Over Their Bills {money(PASTE_OVER_FEE)}
+            <button type="button" disabled={!free && state.cash < pasteFee} onClick={() => game.pasteOver()}>
+              Paste Over Their Bills {money(pasteFee)}, stirs the papers
             </button>
           )}
           {state.infamy >= 20 && (
-            <button type="button" disabled={!free && state.cash < EDITOR_FEE} onClick={() => game.treatEditor()}>
-              Treat the Editor {money(EDITOR_FEE)}
+            <button type="button" disabled={!free && state.cash < editorFee} onClick={() => game.treatEditor()}>
+              Treat the Editor {money(editorFee)}, cools the talk
             </button>
           )}
         </div>

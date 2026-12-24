@@ -78,6 +78,9 @@ export interface GameState {
   rival: boolean;
   /** Bad press, 0-100. */
   infamy: number;
+  /** How worn out this town is, 0-100, and how many shows it has had. */
+  saturation: number;
+  townShows: number;
   /** What the show wagon pours: a drink id from modifiers.json. */
   drink: string;
   /** Sandbox switch that makes every day a Sunday. */

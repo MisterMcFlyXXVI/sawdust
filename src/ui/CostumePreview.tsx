@@ -20,9 +20,12 @@ export function CostumePreview({ costume }: { costume: Costume }) {
 
   return (
     <div className="preview" role="img" aria-label="Your Ringmaster in costume">
-      {rig?.definition.parts.map((part) => (
-        <img key={part.name} alt="" src={`${BASE}/rigs/ringmaster/${rig.wardrobe ? costumeFile(part.name, part.file, costume) : part.file}`} />
-      ))}
+      {/* The box runs from above the tallest hat to below the boot soles, on the 512 canvas. */}
+      <svg viewBox="156 70 200 424" preserveAspectRatio="xMidYMid meet">
+        {rig?.definition.parts.map((part) => (
+          <image key={part.name} width={rig.definition.canvas} height={rig.definition.canvas} href={`${BASE}/rigs/ringmaster/${rig.wardrobe ? costumeFile(part.name, part.file, costume) : part.file}`} />
+        ))}
+      </svg>
     </div>
   );
 }

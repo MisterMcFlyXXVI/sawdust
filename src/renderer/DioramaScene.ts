@@ -13,7 +13,7 @@ import { RigInspector } from './RigInspector';
 import { lightingAt, withFire } from './lighting';
 import { Emitter } from './particles';
 import { Precipitation } from './precipitation';
-import { Quality } from './quality';
+import { perf, Quality } from './quality';
 import { PALETTE, rgba } from './palette';
 import { sway } from './sway';
 import * as textures from './textures';
@@ -584,6 +584,12 @@ export class DioramaScene {
     if (!this.ready) return;
 
     this.quality.sample(this.app.ticker.deltaMS);
+    const frameMs = this.app.ticker.elapsedMS;
+    perf.frames += 1;
+    perf.total += frameMs;
+    perf.worst = Math.max(perf.worst, frameMs);
+    perf.level = this.quality.level;
+    perf.resolution = this.app.renderer.resolution;
     this.frame++;
     this.game.advance(dt);
     this.inspector.update(this.game.inspect, dt, this.app.screen.width, this.app.screen.height, this.game.state.identity);

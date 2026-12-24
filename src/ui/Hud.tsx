@@ -5,6 +5,7 @@ import { BuildDrawer } from './drawers/BuildDrawer';
 import { CrewDrawer } from './drawers/CrewDrawer';
 import { LedgerDrawer } from './drawers/LedgerDrawer';
 import { ShowDrawer } from './drawers/ShowDrawer';
+import { PerfReadout } from './PerfReadout';
 import { RigCheck } from './RigCheck';
 import { Story } from './Story';
 import { TownStrip } from './TownStrip';
@@ -86,6 +87,7 @@ export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
       {state.ruckus && <div className="placard rube" role="alert">Hey, Rube!</div>}
 
       <div className="dock">
+        {game.showPerf && <PerfReadout />}
         {(game.placement || game.settingPatrol) && !dragging && (
           <div className="placard chip">
             <span>{game.placement ? `Placing ${typeOf(game.placement.type).name}: tap the lot.` : 'Tap the lot to set the patrol.'}</span>

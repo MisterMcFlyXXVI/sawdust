@@ -2,7 +2,7 @@
 import { acts, roustabouts, tiers } from '../data';
 import { distance, GATE, isFree, LOT, typeOf } from './grid';
 import { beside, findPath, near } from './pathfinding';
-import { actBanned, actDraw, actRisksFine, campaignOf, conditionOf, crowdFactor, nextDay, stallDemand, weatherOf } from './modifiers';
+import { actBanned, actDraw, actRisksFine, campaignOf, conditionOf, crowdFactor, brewPerMinute, earlyTier, fineFor, nextDay, paceOf, stallDemand, weatherOf } from './modifiers';
 import type { Crew, GameState, GridPoint, Guest, Placed, Walker } from './types';
 
 export const DOORS_SECONDS = 30;
@@ -90,7 +90,7 @@ function stepGuests(s: GameState, dt: number): void {
   const booth = ofKind(s, 'ticket')[0];
   const campaign = campaignOf(s);
   const crowd = crowdFactor(s);
-  const pace = conditionOf(s).move;
+  const pace = paceOf(s);
 
   s.spawnTimer -= dt;
   if (s.spawnTimer <= 0) {
@@ -111,7 +111,8 @@ function stepGuests(s: GameState, dt: number): void {
   const queue = s.guests.filter((g) => g.state === 'queueing');
   if (s.serveTimer <= 0 && queue[0]) {
     s.serveTimer = 1.2;
-    const tax = campaign.ordinances.reduce((n, o) => n + o.ticketTaxPct, 0) / 100;
+    // A young outfit pays half the ordinance's cut.
+    const tax = campaign.ordinances.reduce((n, o) => n + o.ticketTaxPct, 0) / (earlyTier(s) ? 200 : 100);
     s.cash += tierOf(s).ticketPrice * (1 - tax);
     enter(s, queue[0]);
   }
@@ -155,6 +156,7 @@ function stepShow(s: GameState, dt: number): void {
     show.timer = 14;
     s.news = 'The show is on!';
   } else {
+    const audience = s.guests.filter((g) => g.state === 'watching').length;
     playAct(s);
     for (const guest of s.guests.filter((g) => g.state === 'watching')) leave(s, guest);
     const wear = weatherOf(s).wearPct / 100;
@@ -162,7 +164,7 @@ function stepShow(s: GameState, dt: number): void {
     s.canvas = clamp(s.canvas - 20 * wear);
     show.phase = 'doors';
     show.timer = DOORS_SECONDS;
-    nextDay(s);
+    if (nextDay(s, audience)) s.news = 'This town is played out. On to the next!';
   }
 }
 
@@ -173,7 +175,7 @@ function playAct(s: GameState): void {
   if (audience === 0) return;
   if (actBanned(s, act)) {
     show.lastApplause = 'lukewarm';
-    s.reputation = clamp(s.reputation - 1);
+    if (!earlyTier(s)) s.reputation = clamp(s.reputation - 1);
     s.news = `No animals in this town: the ${act.name} stays in the wagons.`;
     return;
   }
@@ -186,17 +188,21 @@ function playAct(s: GameState): void {
   if (good) s.cash += audience * 0.25 * draw;
   s.news = good ? `${act.name}: thunderous applause!` : `${act.name}: lukewarm applause.`;
   if (actRisksFine(s, act) && Math.random() < 0.7) {
-    const fine = 10 + 5 * s.tier;
-    if (s.mode !== 'sandbox') s.cash = Math.max(0, s.cash - fine);
-    s.infamy = clamp(s.infamy + 20);
-    s.news = `Sunday law! The constable fines the show $${fine}.`;
+    if (s.mode === 'sandbox') {
+      s.news = 'Sunday law! The constable would have fined you.';
+      return;
+    }
+    const fine = fineFor(s);
+    s.cash -= fine;
+    s.infamy = clamp(s.infamy + (earlyTier(s) ? 10 : 20));
+    s.news = fine > 0 ? `Sunday law! The constable fines the show $${fine}.` : 'Sunday law! The constable lets you off with a warning.';
   }
 }
 
 /** Wander to a random free cell inside the patrol zone. */
 function patrol(s: GameState, crew: Crew, dt: number): void {
   crew.state = 'patrol';
-  if (!walk(crew, dt, 1.2 * conditionOf(s).move)) {
+  if (!walk(crew, dt, 1.2 * paceOf(s))) {
     crew.anim = 'walk';
     return;
   }
@@ -222,7 +228,7 @@ function attend(s: GameState, crew: Crew, dt: number, goal: (p: GridPoint) => bo
     return false;
   }
   crew.state = 'task';
-  if (!walk(crew, dt, 1.6 * conditionOf(s).move)) {
+  if (!walk(crew, dt, 1.6 * paceOf(s))) {
     crew.anim = 'walk';
     return false;
   }
@@ -283,7 +289,7 @@ function stepRuckus(s: GameState, dt: number): void {
       s.ruckus = null;
       s.reputation = clamp(s.reputation - 6);
       s.buzz = clamp(s.buzz - 5);
-      s.infamy = clamp(s.infamy + 10);
+      if (s.mode !== 'sandbox') s.infamy = clamp(s.infamy + (earlyTier(s) ? 5 : 10));
       s.news = 'The brawl spread. Folks went home sore.';
     }
     return;
@@ -302,7 +308,7 @@ export function simulationTick(s: GameState, dt: number): void {
 
   const wages = s.crew.reduce((n, c) => n + (roustabouts.find((r) => r.id === c.role)?.wagePerMinute ?? 0), 0);
   if (s.mode !== 'sandbox') {
-    s.cash = Math.max(0, s.cash - (wages / 60) * (s.mode === 'winter_quarters' ? 0.5 : 1) * dt - (oilPerMinute(s) / 60) * dt);
+    s.cash = Math.max(0, s.cash - (wages / 60) * (s.mode === 'winter_quarters' ? 0.5 : 1) * dt - ((oilPerMinute(s) + (s.mode === 'winter_quarters' ? 0 : brewPerMinute(s))) / 60) * dt);
   }
 
   if (s.mode !== 'winter_quarters') {

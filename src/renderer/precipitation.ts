@@ -12,9 +12,9 @@ interface Kind {
 }
 
 const KINDS: Record<string, Kind> = {
-  rain: { tint: 0xb9d0d6, alpha: 0.85, width: 0.022, height: 0.14, vx: -40, vy: 620 },
-  snow: { tint: 0xf0e4cc, alpha: 0.9, width: 0.032, height: 0.032, vx: -14, vy: 70 },
-  sand: { tint: 0xd49a2a, alpha: 0.55, width: 0.13, height: 0.014, vx: 480, vy: 30 },
+  rain: { tint: 0xcfe0e3, alpha: 0.9, width: 0.028, height: 0.16, vx: -40, vy: 620 },
+  snow: { tint: 0xf0e4cc, alpha: 0.95, width: 0.052, height: 0.052, vx: -14, vy: 70 },
+  sand: { tint: 0xf0d9a8, alpha: 0.7, width: 0.15, height: 0.018, vx: 480, vy: 30 },
 };
 
 export class Precipitation extends Emitter {

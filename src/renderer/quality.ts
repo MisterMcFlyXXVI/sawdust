@@ -32,3 +32,6 @@ export class Quality {
     this.fast = 0;
   }
 }
+
+/** Frame times since the readout last looked. */
+export const perf = { frames: 0, total: 0, worst: 0, level: 2, resolution: 1 };

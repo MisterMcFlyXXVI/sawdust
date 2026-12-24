@@ -1,6 +1,7 @@
 /** localStorage persistence with a schema version guard. Anything odd = fresh game. */
 import { acts, campaigns, identityOptions, modes, modifierData, roustabouts, structureTypes, tiers, wardrobe } from '../data';
 import { fits } from './grid';
+import { cleanName } from './names';
 import { crewMember, DEFAULT_IDENTITY, newGame } from './state';
 import type { GameState, Identity, Placed } from './types';
 
@@ -16,7 +17,7 @@ export interface Lighting {
 
 interface SaveFile {
   version: number;
-  game: Pick<GameState, 'mode' | 'campaignId' | 'stopIndex' | 'showName' | 'rebrands' | 'tier' | 'cash' | 'reputation' | 'buzz' | 'rigging' | 'canvas' | 'weatherId' | 'structures' | 'nextId' | 'identity' | 'day' | 'noAnimals' | 'rival' | 'infamy' | 'drink' | 'forceSunday'> & {
+  game: Pick<GameState, 'mode' | 'campaignId' | 'stopIndex' | 'showName' | 'rebrands' | 'tier' | 'cash' | 'reputation' | 'buzz' | 'rigging' | 'canvas' | 'weatherId' | 'structures' | 'nextId' | 'identity' | 'day' | 'noAnimals' | 'rival' | 'infamy' | 'drink' | 'forceSunday' | 'saturation' | 'townShows'> & {
     actId: string;
     crew: { role: string; zone: { col: number; row: number; radius: number } }[];
   };
@@ -31,12 +32,12 @@ function check(condition: unknown): asserts condition {
 const number = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
 
 export function serialize(state: GameState, lighting: Lighting): string {
-  const { mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId, identity, day, noAnimals, rival, infamy, drink, forceSunday } = state;
+  const { mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId, identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows } = state;
   const file: SaveFile = {
     version: VERSION,
     game: {
       mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId,
-      identity, day, noAnimals, rival, infamy, drink, forceSunday,
+      identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows,
       actId: state.show.actId,
       crew: state.crew.map(({ role, zone }) => ({ role, zone })),
     },
@@ -48,7 +49,7 @@ export function serialize(state: GameState, lighting: Lighting): string {
 /** A damaged or retired costume choice falls back piece by piece, not the whole save. */
 function identityFrom(saved: Partial<Identity> | undefined): Identity {
   const known = (list: { id: string }[], id: unknown, fallback: string) => (list.some((o) => o.id === id) ? (id as string) : fallback);
-  const name = typeof saved?.stageName === 'string' ? saved.stageName.trim().slice(0, 28) : '';
+  const name = typeof saved?.stageName === 'string' ? cleanName(saved.stageName).slice(0, 28) : '';
   return {
     stageName: name || DEFAULT_IDENTITY.stageName,
     hat: known(wardrobe.hats, saved?.hat, DEFAULT_IDENTITY.hat),
@@ -87,7 +88,7 @@ export function deserialize(text: string): { state: GameState; lighting: Lightin
   check(new Set(crew.map((c) => c.role)).size === crew.length);
 
   const state = newGame({
-    mode: g.mode, campaignId: g.campaignId, stopIndex: g.stopIndex, showName: g.showName, rebrands: g.rebrands,
+    mode: g.mode, campaignId: g.campaignId, stopIndex: g.stopIndex, showName: cleanName(g.showName), rebrands: g.rebrands,
     tier: g.tier, cash: g.cash, reputation: g.reputation, buzz: g.buzz, rigging: g.rigging, canvas: g.canvas,
     weatherId: g.weatherId, structures: placed, crew,
     nextId: Math.max(g.nextId, ...placed.map((p) => p.id + 1)),
@@ -98,6 +99,9 @@ export function deserialize(text: string): { state: GameState; lighting: Lightin
     infamy: number(g.infamy, 0, 100) ? g.infamy : 0,
     drink: modifierData.drinks.some((d) => d.id === g.drink) ? g.drink : 'hot',
     forceSunday: g.mode === 'sandbox' && g.forceSunday === true,
+    // Added after version 2 shipped; older saves simply start the town afresh.
+    saturation: number(g.saturation, 0, 100) ? g.saturation : 0,
+    townShows: number(g.townShows, 0, 100) ? Math.floor(g.townShows) : 0,
     news: 'Welcome back. The wagons are where you left them.',
   });
   if (acts.some((a) => a.id === g.actId)) state.show.actId = g.actId;

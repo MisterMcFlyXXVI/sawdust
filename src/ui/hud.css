@@ -556,12 +556,10 @@ button.primary {
   box-shadow: inset 0 0 0 1px var(--ink);
 }
 
-.preview img {
-  position: absolute;
-  width: 220px;
-  height: 220px;
-  left: calc(50% - 110px);
-  top: -26px;
+.preview svg {
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
@@ -594,11 +592,11 @@ fieldset legend,
   .preview {
     height: 120px;
   }
+}
 
-  .preview img {
-    width: 140px;
-    height: 140px;
-    left: calc(50% - 70px);
-    top: -17px;
-  }
+.perf {
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }

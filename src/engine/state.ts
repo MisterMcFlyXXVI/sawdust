@@ -54,6 +54,8 @@ export function newGame(overrides: Partial<GameState> = {}): GameState {
     noAnimals: false,
     rival: false,
     infamy: 0,
+    saturation: 0,
+    townShows: 0,
     drink: 'hot',
     forceSunday: false,
     spawnTimer: 1,

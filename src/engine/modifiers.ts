@@ -1,11 +1,21 @@
 /** Every campaign and town rule in one place. Pure: reads the game, changes nothing. */
-import { campaigns, modifierData } from '../data';
+import { campaigns, modifierData, tiers } from '../data';
 import type { Act, Condition, Weather } from '../data/types';
+import { typeOf } from './grid';
 import type { GameState } from './types';
 
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-/** The show moves to a new town, with new rules, after this many shows. */
-export const SHOWS_PER_TOWN = 3;
+/** A town gets at least this many shows, and never more than the second figure. */
+export const TOWN_SHOWS = [2, 10] as const;
+/** Fees and fines by tier, as a share of the Tier 3 figure. */
+const FEE_SCALE = [0.35, 0.5, 1, 1.25, 1.5, 1.8, 2.1, 2.5];
+/** A young outfit is never fined below this, so it can still rebuild. */
+const RESERVE = 30;
+/** Coal for the urn or ice for the tub, per minute. */
+const BREW_PER_MINUTE = 0.6;
+
+const free = (s: GameState) => s.mode === 'sandbox';
+export const earlyTier = (s: GameState) => s.tier <= 2;
 
 export const campaignOf = (s: GameState) => campaigns.find((c) => c.id === s.campaignId) ?? campaigns[0]!;
 
@@ -18,7 +28,7 @@ export const conditionOf = (s: GameState): Condition => modifierData.conditions[
 
 export const isSunday = (s: GameState) => s.forceSunday || s.day % 7 === 6;
 /** Blue laws bite on Sundays, where the country has them. */
-export const blueLaw = (s: GameState) => s.forceSunday || (campaignOf(s).rules.blueLaws && s.day % 7 === 6);
+export const blueLaw = (s: GameState) => (free(s) ? s.forceSunday : campaignOf(s).rules.blueLaws && s.day % 7 === 6);
 
 const tagged = (act: Act, tag: string) => act.tags.includes(tag);
 export const actBanned = (s: GameState, act: Act) => s.noAnimals && tagged(act, 'animal');
@@ -29,8 +39,40 @@ export const actDraw = (s: GameState, act: Act) => (s.noAnimals && (tagged(act, 
 /** Multiplier on how many folks come. */
 export function crowdFactor(s: GameState): number {
   const ordinances = campaignOf(s).ordinances.reduce((n, o) => (n * o.crowdPct) / 100, 1);
-  return ordinances * (weatherOf(s).crowdPct / 100) * (s.rival ? 0.75 : 1) * (1 - s.infamy / 250);
+  const rival = s.rival ? (earlyTier(s) ? 0.85 : 0.75) : 1;
+  const press = 1 - s.infamy / (earlyTier(s) ? 400 : 250);
+  const wornOut = free(s) ? 1 : 1 - Math.max(0, s.saturation - 60) / 200;
+  return ordinances * (weatherOf(s).crowdPct / 100) * rival * press * wornOut;
 }
+
+/** How many different stalls and shows earn besides the gate. */
+export const revenueStreams = (s: GameState) =>
+  new Set(s.structures.filter((p) => ['concession', 'attraction'].includes(typeOf(p.type).kind)).map((p) => p.type)).size;
+
+/** Officials charge what an outfit looks able to pay: its tier and its stalls. */
+export const feeFor = (s: GameState, base: number) =>
+  Math.round(base * (FEE_SCALE[s.tier - 1] ?? 1) * (1 + 0.1 * Math.max(0, revenueStreams(s) - 1)));
+
+/** A Sunday fine, never more than the till can bear. */
+export function fineFor(s: GameState): number {
+  const spare = earlyTier(s) ? Math.max(0, s.cash - RESERVE) * 0.25 : s.cash * 0.2;
+  return Math.min(feeFor(s, 20), Math.floor(spare));
+}
+
+const hasWagon = (s: GameState) => s.structures.some((p) => p.type === 'wagon');
+/** The wagon is pouring what the weather calls for. */
+export const drinkSuits = (s: GameState) => hasWagon(s) && conditionOf(s).drink === s.drink;
+/** Walking speed. The right cup wins back half of what the weather takes. */
+export const paceOf = (s: GameState) => {
+  const { move } = conditionOf(s);
+  return drinkSuits(s) ? move + (1 - move) / 2 : move;
+};
+/** Hot drinks always burn coal; lemonade only needs ice when folks want it cold. */
+export const brewPerMinute = (s: GameState) =>
+  hasWagon(s) && (s.drink === 'hot' || conditionOf(s).drink === 'cold') ? BREW_PER_MINUTE : 0;
+
+/** How close the town is to being played out; 100 packs up the wagons. */
+export const townPressure = (s: GameState) => s.saturation + Math.max(0, s.infamy - 30) * 0.6 + Math.max(0, 25 - s.buzz) * 1.2;
 
 /** Multiplier on what one visit to a stall is worth. */
 export function stallDemand(s: GameState, type: string): number {
@@ -59,26 +101,40 @@ export function notices(s: GameState): Notice[] {
       condition.oil > 1 && 'lamps burn more oil',
       condition.drink === 'hot' && 'folks want cider and coffee',
       condition.drink === 'cold' && 'folks want pink lemonade',
+      condition.move < 1 && drinkSuits(s) && 'your wagon is winning back half the pace',
     ].filter(Boolean);
     list.push({ id: 'weather', label: weather.name, detail: `${effects.join(', ')}.` });
   }
   if (s.noAnimals) list.push({ id: 'animals', label: 'No Animals', detail: 'animal acts and the menagerie are shut. Aerialists and oddities draw better.' });
   if (blueLaw(s)) list.push({ id: 'sunday', label: 'Sunday Law', detail: 'loud acts risk a fine.' });
-  if (s.rival) list.push({ id: 'rival', label: 'Rival Bills', detail: 'another show has posted the town. A quarter fewer folks come.' });
+  if (s.rival) list.push({ id: 'rival', label: 'Rival Bills', detail: 'another show has posted the town, and fewer folks come.' });
   if (s.infamy >= 20) list.push({ id: 'press', label: 'Bad Press', detail: `the papers keep folks away (heat ${Math.round(s.infamy)}).` });
+  if (!free(s) && s.saturation >= 70) list.push({ id: 'played', label: 'Town Played Out', detail: 'folks have seen it. The wagons will move on soon.' });
   return list;
 }
 
-/** Called after each show: a new day, and every few shows a new town. */
-export function nextDay(s: GameState): void {
+/**
+ * Called after each show. A full house wears a town out faster, a loud buzz
+ * holds it, and bad press or a dead buzz hurries the wagons on.
+ * Returns true when the show has moved to a new town.
+ */
+export function nextDay(s: GameState, audience = 0): boolean {
   s.day += 1;
-  s.infamy = Math.max(0, s.infamy - 3);
   // Sandbox keeps whatever the switches say.
-  if (s.mode === 'sandbox') return;
+  if (free(s)) return false;
+  s.infamy = Math.max(0, s.infamy - 3);
   const campaign = campaignOf(s);
   let roll = Math.random() * campaign.weather.reduce((n, w) => n + w.weight, 0);
   s.weatherId = (campaign.weather.find((w) => (roll -= w.weight) <= 0) ?? campaign.weather[0]!).id;
-  if (s.day % SHOWS_PER_TOWN !== 0) return;
+  const house = Math.min(1, audience / (tiers[s.tier - 1]?.guestCap ?? 14));
+  s.townShows += 1;
+  s.saturation = Math.min(100, s.saturation + (12 + 14 * house) * (s.buzz >= 60 ? 0.7 : 1));
+  const [least, most] = TOWN_SHOWS;
+  if (s.townShows < least || (s.townShows < most && townPressure(s) < 100)) return false;
+  s.saturation = 0;
+  s.townShows = 0;
+  s.infamy = Math.round(s.infamy / 2);
   s.noAnimals = Math.random() < campaign.rules.noAnimalsChance;
   s.rival = Math.random() < campaign.rules.rivalChance;
+  return true;
 }

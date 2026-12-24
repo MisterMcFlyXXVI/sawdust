@@ -5,7 +5,8 @@ import { beside, findPath } from './pathfinding';
 import { DOORS_SECONDS, simulationTick, walk } from './simulationTick';
 import { load, store, type Lighting } from './save';
 import { crewMember, newGame } from './state';
-import { isSunday } from './modifiers';
+import { feeFor, isSunday } from './modifiers';
+import { cleanName } from './names';
 import type { GameState, GridPoint, Identity, Placed } from './types';
 
 export interface Placement {
@@ -313,6 +314,8 @@ export class GameStore {
   setMode(mode: string) {
     this.change(() => {
       const s = this.state;
+      // Sandbox switches do not follow the show back into a real town.
+      if (s.mode === 'sandbox' && mode !== 'sandbox') Object.assign(s, { noAnimals: false, rival: false, infamy: 0 });
       s.mode = mode;
       s.forceSunday = false;
       s.guests = [];
@@ -332,8 +335,18 @@ export class GameStore {
       this.state.weatherId = campaign.weather[0]?.id ?? '';
       this.state.noAnimals = false;
       this.state.rival = false;
+      this.state.saturation = 0;
+      this.state.townShows = 0;
       this.state.news = `The show crosses to ${campaign.stops[stopIndex]?.name ?? campaign.title}.`;
     });
+  }
+
+  /** Frame-time readout; a debugging aid, so never saved. */
+  showPerf = false;
+
+  togglePerf() {
+    this.showPerf = !this.showPerf;
+    this.emit();
   }
 
   // ---------- town rules ----------
@@ -346,17 +359,25 @@ export class GameStore {
 
   pasteOver() {
     this.change(() => {
-      if (!this.state.rival || !this.spend(PASTE_OVER_FEE)) return;
-      this.state.rival = false;
-      this.state.news = 'Fresh bills go up over theirs.';
+      const s = this.state;
+      if (!s.rival || !this.spend(feeFor(s, PASTE_OVER_FEE))) return;
+      s.rival = false;
+      s.news = 'Fresh bills go up over theirs.';
+      if (s.mode === 'sandbox') return;
+      // A bill war gets talked about, by the town and by the papers.
+      s.buzz = Math.min(100, s.buzz + 8);
+      s.infamy = Math.min(100, s.infamy + 8);
     });
   }
 
   treatEditor() {
     this.change(() => {
-      if (this.state.infamy <= 0 || !this.spend(EDITOR_FEE)) return;
-      this.state.infamy = Math.max(0, this.state.infamy - 30);
-      this.state.news = 'The editor finds kinder words.';
+      const s = this.state;
+      if (s.infamy <= 0 || !this.spend(feeFor(s, EDITOR_FEE))) return;
+      s.infamy = Math.max(0, s.infamy - 30);
+      s.news = 'The editor finds kinder words, and fewer of them.';
+      // Hushing the story hushes the talk too.
+      if (s.mode !== 'sandbox') s.buzz = Math.max(0, s.buzz - 6);
     });
   }
 
@@ -414,8 +435,8 @@ export class GameStore {
         stopIndex: s.stopIndex,
         weatherId: s.weatherId,
         rebrands,
-        showName: showName.trim().slice(0, 40) || 'Phoenix Medicine Show',
-        identity,
+        showName: cleanName(showName).slice(0, 40) || 'Phoenix Medicine Show',
+        identity: { ...identity, stageName: cleanName(identity.stageName) || 'The Stranger' },
         infamy: 25,
         cash: 150 + 25 * rebrands,
         nextId: s.nextId,

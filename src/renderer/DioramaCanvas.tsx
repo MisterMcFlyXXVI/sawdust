@@ -30,7 +30,9 @@ export function DioramaCanvas({ time, grid, fire }: SceneControls) {
         if (cancelled) return;
         element.appendChild(app.canvas);
         // 120Hz screens would otherwise draw twice as often as the art moves.
-        app.ticker.maxFPS = 60;
+        // Pixi rounds the elapsed time down to whole milliseconds, so a limit of
+        // exactly 60 would drop 16.7ms frames on a 60Hz phone. 63 keeps them.
+        app.ticker.maxFPS = 63;
         scene.current = new DioramaScene(app, game, controls.current);
         await scene.current.loadAssets();
       })

@@ -46,7 +46,7 @@
   "bouncer": {
     "roleScale": 1.05,
     "parts": {
-      "torso": {"anchorX": 0.54, "anchorY": 0.82, "offsetX": 0, "offsetY": 0, "zIndex": 4, "partScale": 1, "joints": {"neck": [0.5, 0.12], "shoulderNear": [0.2, 0.22], "shoulderFar": [0.59, 0.25], "hipNear": [0.39, 0.82], "hipFar": [0.69, 0.82]}},
+      "torso": {"anchorX": 0.54, "anchorY": 0.82, "offsetX": 0, "offsetY": 0, "zIndex": 4, "partScale": 1, "joints": {"neck": [0.5, 0.12], "shoulderNear": [0.2, 0.22], "shoulderFar": [0.54, 0.27], "hipNear": [0.39, 0.82], "hipFar": [0.69, 0.82]}},
       "head": {"anchorX": 0.5, "anchorY": 0.9, "offsetX": 0, "offsetY": 0, "zIndex": 6, "partScale": 0.77, "flip": true},
       "arm_front": {"anchorX": 0.7, "anchorY": 0.11, "offsetX": 0, "offsetY": 0, "zIndex": 7, "partScale": 1, "tuck": true},
       "arm_back": {"anchorX": 0.18, "anchorY": 0.12, "offsetX": 0, "offsetY": 0, "zIndex": 1, "partScale": 1, "tuck": true},
