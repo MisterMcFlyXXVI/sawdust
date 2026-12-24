@@ -182,6 +182,12 @@ button.danger[aria-pressed='true'] {
   background: var(--vermilion);
 }
 
+button.vacant {
+  font-style: italic;
+  box-shadow: inset 0 0 0 1px var(--walnut);
+  opacity: 0.65;
+}
+
 button:disabled {
   opacity: 0.45;
 }

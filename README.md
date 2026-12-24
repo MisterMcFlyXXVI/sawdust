@@ -24,5 +24,6 @@ Art rules and upload paths are in [ART_BIBLE.md](ART_BIBLE.md).
 
 ## Game numbers
 
-Prices, wages, unlock levels and footprints are in `src/data/`. Progress is not
-saved yet: reloading starts a new game.
+Prices, wages, unlock levels and footprints are in `src/data/`. Progress is saved
+in the browser on each device. Raise `VERSION` in `src/engine/save.ts` if the
+saved shape changes.

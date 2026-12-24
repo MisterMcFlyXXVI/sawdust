@@ -39,7 +39,7 @@ export class SkeletalRig extends Container {
     if (!animation) return;
     const cycle = (seconds * animation.fps) / animation.frames;
     for (const { part, sprite } of this.pieces) {
-      const { degrees, bob } = poseAt(animation.parts[part.name], cycle);
+      const { degrees, bob } = poseAt(animation.parts[part.follows ?? part.name], cycle);
       sprite.angle = degrees;
       sprite.y = (part.pivot[1] ?? 0) - this.rig.canvas * FEET + bob;
     }

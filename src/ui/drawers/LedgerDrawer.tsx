@@ -7,7 +7,7 @@ export function LedgerDrawer() {
   const game = useGame();
   const { state } = game;
   const next = tiers[state.tier];
-  const wages = roustabouts.reduce((n, r) => n + r.wagePerMinute, 0) * (state.mode === 'winter_quarters' ? 0.5 : 1);
+  const wages = roustabouts.filter((r) => game.isHired(r.id)).reduce((n, r) => n + r.wagePerMinute, 0) * (state.mode === 'winter_quarters' ? 0.5 : 1);
 
   return (
     <>

@@ -10,8 +10,8 @@ const POSTS: Record<string, [number, number, number]> = {
   bouncer: [9, 9, 2],
 };
 
-function crewMember(role: string): Crew {
-  const [col, row, radius] = POSTS[role] ?? [GATE.col - 1, GATE.row - 1, 2];
+export function crewMember(role: string, post?: [number, number, number]): Crew {
+  const [col, row, radius] = post ?? POSTS[role] ?? [GATE.col - 1, GATE.row - 1, 2];
   return {
     role, x: col + 0.5, y: row + 0.5, path: [], facingLeft: false,
     state: 'patrol', anim: 'idle', timer: 1, zone: { col, row, radius }, litterId: null,

@@ -6,6 +6,7 @@ export function ShowDrawer() {
   const game = useGame();
   const { state } = game;
   const [confirming, setConfirming] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const campaign = campaigns.find((c) => c.id === state.campaignId);
 
   return (
@@ -61,6 +62,24 @@ export function ShowDrawer() {
         </button>
         {confirming && (
           <button type="button" onClick={() => setConfirming(false)}>
+            Keep It
+          </button>
+        )}
+      </div>
+      <div className="row">
+        <span>{resetting ? 'This erases your saved show for good.' : 'Your show is saved on this device as you play.'}</span>
+        <button
+          type="button"
+          className="danger"
+          onClick={() => {
+            if (resetting) game.reset();
+            setResetting(!resetting);
+          }}
+        >
+          {resetting ? 'Yes, Erase' : 'New Show'}
+        </button>
+        {resetting && (
+          <button type="button" onClick={() => setResetting(false)}>
             Keep It
           </button>
         )}

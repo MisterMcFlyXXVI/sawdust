@@ -1,9 +1,10 @@
 /** Holds the live game and every player action. The HUD subscribes; the renderer reads. */
-import { campaigns, tiers } from '../data';
+import { campaigns, roustabouts, tiers } from '../data';
 import { covers, fits, GATE, typeOf } from './grid';
 import { beside, findPath } from './pathfinding';
 import { DOORS_SECONDS, simulationTick } from './simulationTick';
-import { newGame } from './state';
+import { load, store, type Lighting } from './save';
+import { crewMember, newGame } from './state';
 import type { GameState, GridPoint, Placed } from './types';
 
 export interface Placement {
@@ -13,8 +14,15 @@ export interface Placement {
   cell: GridPoint | null;
 }
 
+/** One-off signing fee for taking a roustabout back on. */
+export const HIRE_FEE = 10;
+/** Without these no money comes in, so they can always be replaced. */
+const ESSENTIAL = ['booth_ticket', 'big_top'];
+const AUTOSAVE_SECONDS = 5;
+
 export class GameStore {
-  readonly state: GameState = newGame();
+  readonly state: GameState;
+  readonly lighting: Lighting;
   placement: Placement | null = null;
   selectedId: number | null = null;
   selectedRole: string | null = null;
@@ -23,9 +31,48 @@ export class GameStore {
   /** Set by the renderer: converts a screen point to a grid cell. */
   cellAt: (clientX: number, clientY: number) => GridPoint | null = () => null;
 
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private sinceSave = 0;
   private version = 0;
   private sinceEmit = 0;
   private readonly listeners = new Set<() => void>();
+
+  constructor() {
+    const saved = load();
+    this.state = saved.state;
+    this.lighting = saved.lighting;
+  }
+
+  /** Writes now. Also called when the page is hidden or closed. */
+  save = () => {
+    if (this.saveTimer !== null) clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    // Mid-fire is not a state worth keeping; the rebrand is saved when it lands.
+    if (this.state.prologue <= 0) store(this.state, this.lighting);
+  };
+
+  /** Debounced: a burst of actions becomes one write. */
+  private queueSave() {
+    if (this.saveTimer === null) this.saveTimer = setTimeout(this.save, 400);
+  }
+
+  setLighting(time: number, grid: boolean) {
+    this.lighting.time = time;
+    this.lighting.grid = grid;
+    this.queueSave();
+  }
+
+  /** Throws the saved show away and starts again. */
+  reset() {
+    this.change(() => {
+      Object.assign(this.state, newGame({ nextId: this.state.nextId, news: 'A brand new show. Doors open!' }));
+      this.placement = null;
+      this.selectedId = null;
+      this.selectedRole = null;
+      this.settingPatrol = false;
+    });
+    this.save();
+  }
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -40,7 +87,13 @@ export class GameStore {
 
   /** Called every frame; the HUD is refreshed four times a second. */
   advance(realSeconds: number): void {
+    const rebrands = this.state.rebrands;
     simulationTick(this.state, realSeconds * this.state.speed);
+    this.sinceSave += realSeconds;
+    if (this.sinceSave >= AUTOSAVE_SECONDS || this.state.rebrands !== rebrands) {
+      this.sinceSave = 0;
+      this.save();
+    }
     this.sinceEmit += realSeconds;
     if (this.sinceEmit >= 0.25) {
       this.sinceEmit = 0;
@@ -50,6 +103,7 @@ export class GameStore {
 
   private change(mutate: () => void): void {
     mutate();
+    this.queueSave();
     this.emit();
   }
 
@@ -58,8 +112,15 @@ export class GameStore {
   }
 
   // ---------- building ----------
+  /** A missing booth or big top can be bought with whatever is in the tin. */
+  price(type: string): number {
+    const { cost } = typeOf(type);
+    const missing = ESSENTIAL.includes(type) && !this.state.structures.some((s) => s.type === type);
+    return missing ? Math.min(cost, this.state.cash) : cost;
+  }
+
   canAfford(type: string): boolean {
-    return this.state.mode === 'sandbox' || this.state.cash >= typeOf(type).cost;
+    return this.state.mode === 'sandbox' || this.state.cash >= this.price(type);
   }
 
   /** Top-left tile so the footprint is centred under the finger. */
@@ -107,12 +168,13 @@ export class GameStore {
     const moving = s.structures.find((b) => b.id === p.movingId);
     if (moving) Object.assign(moving, origin);
     else {
+      if (s.mode !== 'sandbox') s.cash -= this.price(p.type);
       s.structures.push({ id: s.nextId++, type: p.type, ...origin });
-      if (s.mode !== 'sandbox') s.cash -= typeOf(p.type).cost;
     }
     this.placement = null;
     this.reroute();
     s.news = moving ? `${typeOf(p.type).name} moved.` : `${typeOf(p.type).name} is up.`;
+    this.queueSave();
     this.emit();
     return true;
   }
@@ -152,6 +214,30 @@ export class GameStore {
   selectRole(role: string | null) {
     this.change(() => {
       this.selectedRole = role;
+      this.settingPatrol = false;
+    });
+  }
+
+  isHired(role: string): boolean {
+    return this.state.crew.some((c) => c.role === role);
+  }
+
+  canHire(): boolean {
+    return this.state.mode === 'sandbox' || this.state.cash >= HIRE_FEE;
+  }
+
+  hire(role: string) {
+    if (this.isHired(role) || !this.canHire() || !roustabouts.some((r) => r.id === role)) return;
+    this.change(() => {
+      if (this.state.mode !== 'sandbox') this.state.cash -= HIRE_FEE;
+      this.state.crew.push(crewMember(role));
+      this.state.news = `A new ${roustabouts.find((r) => r.id === role)!.name.toLowerCase()} signs on.`;
+    });
+  }
+
+  dismiss(role: string) {
+    this.change(() => {
+      this.state.crew = this.state.crew.filter((c) => c.role !== role);
       this.settingPatrol = false;
     });
   }

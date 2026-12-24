@@ -113,15 +113,22 @@ Upload `sheet.png` to `public/assets/rigs/<role>/`, where the role is
 `ringmaster`, `sweeper`, `rigger`, `canvas_crew` or `bouncer`.
 
 An exploded flat-lay on magenta, **3 columns by 2 rows**, parts not touching and
-each inside its own cell:
+each inside its own cell. The character stands in 3/4 view **facing right**.
 
-| Top row    | head      | torso     | arm_front |
-| ---------- | --------- | --------- | --------- |
-| Bottom row | arm_back  | leg_front | leg_back  |
+| Cell | Top row | Cell | Bottom row |
+| ---- | ------- | ---- | ---------- |
+| 1 | head | 4 | **near arm** (shoulder cut on its right) |
+| 2 | torso (near armhole on its left) | 5 | near leg |
+| 3 | **far arm** (shoulder cut on its left; a tool goes here) | 6 | far leg |
 
-The character faces right. Arms and legs hang straight down, with the joint at
-the top. The build cuts the sheet into six 512 x 512 layers, finds the joints
-and stands the figure on y = 480. A role with no art shows a silhouette.
+The build cuts the sheet into layers, drawn back to front: far arm, far leg,
+near leg, torso, head, near arm. It stands the figure on y = 480. A role with no
+art shows a silhouette.
+
+If a new character's joints look off, set `"build"` in its `rig.json`. Values are
+fractions of the torso height from its top: `hip` (where legs join), `neck`
+(where the head sits) and `hem` (below this the torso hangs behind the legs, for
+tailcoats; 1 means none).
 
 Movements (`idle`, `walk`, `work`) are in each folder's `rig.json`.
 

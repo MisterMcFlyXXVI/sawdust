@@ -71,7 +71,7 @@ export function BuildDrawer({ onPicked, onDragging }: Props) {
               onPointerCancel={cancel}
             >
               <b>{type.name}</b>
-              <span>{locked ? `Tier ${type.tier}` : money(type.cost)}</span>
+              <span>{locked ? `Tier ${type.tier}` : money(game.price(type.id))}</span>
             </button>
           );
         })}

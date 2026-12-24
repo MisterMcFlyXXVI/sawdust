@@ -258,7 +258,7 @@ export class DioramaScene {
       const type = typeOf(placed.type);
       const { x, y, foot } = this.place(placed.col, placed.row, type.size);
       let building = this.buildings.get(placed.id);
-      if (building && building.x === x && building.y === y) continue;
+      if (building && building.type === type.id && building.x === x && building.y === y) continue;
       if (building) this.removeBuilding(placed.id, building);
       moved = true;
 
@@ -353,10 +353,14 @@ export class DioramaScene {
       this.guests.delete(id);
     }
 
+    for (const [role, figure] of this.crew) {
+      const hired = state.crew.some((c) => c.role === role);
+      figure.rig.visible = hired;
+      figure.shadow.visible = hired;
+    }
     for (const member of state.crew) {
       const figure = this.crew.get(member.role);
       if (!figure) continue;
-      figure.rig.visible = true;
       this.stride(figure, member);
       const scale = CREW_HEIGHT / (figure.rig.canvasSize * (430 / 512));
       figure.rig.scale.set(member.facingLeft ? -scale : scale, scale);

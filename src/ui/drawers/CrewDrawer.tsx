@@ -1,7 +1,8 @@
 import { acts, roustabouts } from '../../data';
 import { READY, readiness } from '../../engine/simulationTick';
 import { Meter } from '../Meter';
-import { useGame } from '../useGame';
+import { HIRE_FEE } from '../../engine/store';
+import { money, useGame } from '../useGame';
 
 const DOING = { idle: 'Standing by', walk: 'On the move', work: 'Working' } as const;
 
@@ -17,25 +18,37 @@ export function CrewDrawer({ onPatrol }: { onPatrol: () => void }) {
     <>
       <div className="chips">
         {roustabouts.map((r) => (
-          <button key={r.id} type="button" aria-pressed={game.selectedRole === r.id} onClick={() => game.selectRole(game.selectedRole === r.id ? null : r.id)}>
+          <button key={r.id} type="button" className={game.isHired(r.id) ? undefined : 'vacant'} aria-pressed={game.selectedRole === r.id} onClick={() => game.selectRole(game.selectedRole === r.id ? null : r.id)}>
             {r.name}
           </button>
         ))}
       </div>
-      {member && info && (
+      {info && (
         <div className="row">
           <span>
-            {info.duty} <b>{member.state === 'alert' ? 'Hey, Rube!' : DOING[member.anim]}.</b> ${info.wagePerMinute} a minute.
+            {info.duty}{' '}
+            {member ? <b>{member.state === 'alert' ? 'Hey, Rube!' : DOING[member.anim]}.</b> : <b>Not on the payroll.</b>} {money(info.wagePerMinute)} a minute.
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              game.askPatrol();
-              onPatrol();
-            }}
-          >
-            Set Patrol
-          </button>
+          {member ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  game.askPatrol();
+                  onPatrol();
+                }}
+              >
+                Set Patrol
+              </button>
+              <button type="button" onClick={() => game.dismiss(info.id)}>
+                Dismiss
+              </button>
+            </>
+          ) : (
+            <button type="button" disabled={!game.canHire()} onClick={() => game.hire(info.id)}>
+              Hire for {money(HIRE_FEE)}
+            </button>
+          )}
         </div>
       )}
       <label className="row">

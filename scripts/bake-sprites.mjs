@@ -25,7 +25,7 @@ async function loadPart(dir, part, canvas) {
 }
 
 function pose(part, animation, t) {
-  const move = animation.parts[part.name] ?? {};
+  const move = animation.parts[part.follows ?? part.name] ?? {};
   const wave = Math.sin(2 * Math.PI * (t + (move.phase ?? 0)));
   return { angle: (move.angle ?? 0) + (move.rotate ?? 0) * wave, dy: (move.bob ?? 0) * wave };
 }
