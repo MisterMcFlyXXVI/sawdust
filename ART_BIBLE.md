@@ -137,7 +137,9 @@ One entry per role. All characters stand the same neck-to-ground height times
 | `zIndex` | Draw order, higher is nearer |
 | `partScale` | Size trim for one part |
 | `torso.joints` | Where the neck, shoulders and hips are on the torso |
-| `torso.hem`, `torso.coatZIndex` | Tailcoats: the coat above `hem` is drawn again at `coatZIndex` |
+| `torso.front`, `torso.coatZIndex` | Tailcoats: the `front` outline is drawn again at `coatZIndex`, over the legs |
+| `keep` | Outline (0 to 1 points) that trims a part, such as a collar on a head |
+| `tuck` | Stops the near arm poking up above the shoulder |
 
 To check the result, open **Show**, then **Rig Check**. A new sheet with a very
 different pose may need its anchors adjusted. The `bouncer` and

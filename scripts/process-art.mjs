@@ -144,6 +144,58 @@ function cells(image, file) {
   return boxes;
 }
 
+/** Trims a part to a polygon given in 0..1 of its own box. */
+function cut(part, keep, width, height) {
+  const points = keep.map(([x, y]) => `${x * width},${y * height}`).join(' ');
+  const mask = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><polygon points="${points}"/></svg>`;
+  return sharp(part).composite([{ input: Buffer.from(mask), blend: 'dest-in' }]).png().toBuffer();
+}
+
+/**
+ * Stops an arm's cut end poking up above the shoulder: whatever rises over the
+ * torso's top outline is removed, leaving the torso's own ink line showing.
+ */
+async function tuck(arm, torso, pivotX) {
+  const [a, t] = await Promise.all([arm, torso].map((input) => sharp(input).ensureAlpha().raw().toBuffer()));
+  const at = (x, y) => (y * CANVAS + x) * 4;
+  const top = Array.from({ length: CANVAS }, (_, x) => {
+    for (let y = 0; y < CANVAS; y++) if (t[at(x, y) + 3] >= 96) return y;
+    return null;
+  });
+  // The outline is near vertical at the torso's side, so measure from just inside it.
+  const first = top.findIndex((y) => y !== null) + 9;
+  const last = CANVAS - 10 - [...top].reverse().findIndex((y) => y !== null);
+  const cutAway = new Uint8Array(CANVAS * CANVAS);
+  const outside = [];
+  for (let x = 0; x < CANVAS; x++) {
+    // Only the shoulder side of the figure; a raised tool elsewhere is left alone.
+    if (Math.abs(x - pivotX) > 60) continue;
+    const edge = x < first ? first : x > last ? last : x;
+    // Past the torso's side the line curves down, like a shoulder.
+    const past = Math.abs(x - edge);
+    const limit = top[edge] + 3 + past * 0.3 + past * past * 0.012;
+    if (past) outside.push(x);
+    for (let y = 0; y < CANVAS && y < limit + 1; y++) {
+      const i = at(x, y);
+      const keep = Math.max(0, y - limit);
+      if (keep < 0.5 && a[i + 3] >= 96) cutAway[y * CANVAS + x] = 1;
+      a[i + 3] = Math.round(a[i + 3] * Math.min(1, keep));
+    }
+  }
+  // Ink the new edge wherever it has no torso outline beneath it.
+  for (const x of outside) {
+    for (let y = 2; y < CANVAS - 2; y++) {
+      if (a[at(x, y) + 3] < 96) continue;
+      let near = false;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) near ||= dx * dx + dy * dy <= 5 && cutAway[(y + dy) * CANVAS + x + dx] === 1;
+      }
+      if (near) a.set([30, 26, 24], at(x, y));
+    }
+  }
+  return sharp(a, { raw: { width: CANVAS, height: CANVAS, channels: 4 } }).png().toBuffer();
+}
+
 async function sliceSheet(file, folder, role, rig) {
   const image = await keyed(file);
   const boxes = cells(image, file);
@@ -183,18 +235,21 @@ async function sliceSheet(file, folder, role, rig) {
     }
     const left = Math.round(at[0] - spec.anchorX * width);
     const top = Math.round(at[1] - spec.anchorY * height);
-    const part = await raw(image).extract(boxes[name]).resize(width, height, { fit: 'fill' }).png().toBuffer();
-    await blank().composite([{ input: part, left, top }]).png().toFile(path.join(folder, `${name}.png`));
+    let part = await raw(image).extract(boxes[name]).resize(width, height, { fit: 'fill' }).png().toBuffer();
+    if (spec.keep) part = await cut(part, spec.keep, width, height);
+    let layer = await blank().composite([{ input: part, left, top }]).png().toBuffer();
+    if (spec.tuck) layer = await tuck(layer, path.join(folder, 'torso.png'), at[0]);
+    await writeFile(path.join(folder, `${name}.png`), layer);
     pivots[name] = at.map(Math.round);
-    if (name === 'torso' && spec.hem) {
-      // The front of the coat, down to the hem, drawn again over the legs.
-      const front = await sharp(part).extract({ left: 0, top: 0, width, height: Math.round(height * spec.hem) }).png().toBuffer();
+    if (name === 'torso' && spec.front) {
+      // The front of the coat, without its tails, drawn again over the legs.
+      const front = await cut(part, spec.front, width, height);
       await blank().composite([{ input: front, left, top }]).png().toFile(path.join(folder, 'coat_front.png'));
     }
   }
 
   const layers = CELLS.map((name) => ({ name, file: `${name}.png`, pivot: pivots[name], z: parts[name].zIndex }));
-  if (torso.hem) layers.push({ name: 'coat_front', file: 'coat_front.png', pivot: pivots.torso, follows: 'torso', z: torso.coatZIndex });
+  if (torso.front) layers.push({ name: 'coat_front', file: 'coat_front.png', pivot: pivots.torso, follows: 'torso', z: torso.coatZIndex });
   layers.sort((a, b) => a.z - b.z);
   return { ...rig, parts: layers.map(({ z, ...layer }) => layer) };
 }
