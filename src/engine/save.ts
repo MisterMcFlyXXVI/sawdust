@@ -2,6 +2,7 @@
 import { acts, campaigns, identityOptions, modes, modifierData, roustabouts, structureTypes, tiers, wardrobe } from '../data';
 import { fits } from './grid';
 import { cleanName } from './names';
+import { HISTORY_LENGTH } from './transit';
 import { crewMember, DEFAULT_IDENTITY, newGame } from './state';
 import type { GameState, Identity, Placed } from './types';
 
@@ -17,7 +18,7 @@ export interface Lighting {
 
 interface SaveFile {
   version: number;
-  game: Pick<GameState, 'mode' | 'campaignId' | 'stopIndex' | 'showName' | 'rebrands' | 'tier' | 'cash' | 'reputation' | 'buzz' | 'rigging' | 'canvas' | 'weatherId' | 'structures' | 'nextId' | 'identity' | 'day' | 'noAnimals' | 'rival' | 'infamy' | 'drink' | 'forceSunday' | 'saturation' | 'townShows'> & {
+  game: Pick<GameState, 'mode' | 'campaignId' | 'stopIndex' | 'showName' | 'rebrands' | 'tier' | 'cash' | 'reputation' | 'buzz' | 'rigging' | 'canvas' | 'weatherId' | 'structures' | 'nextId' | 'identity' | 'day' | 'noAnimals' | 'rival' | 'infamy' | 'drink' | 'forceSunday' | 'saturation' | 'townShows' | 'town' | 'history'> & {
     actId: string;
     crew: { role: string; zone: { col: number; row: number; radius: number } }[];
   };
@@ -32,12 +33,12 @@ function check(condition: unknown): asserts condition {
 const number = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
 
 export function serialize(state: GameState, lighting: Lighting): string {
-  const { mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId, identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows } = state;
+  const { mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId, identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows, town, history } = state;
   const file: SaveFile = {
     version: VERSION,
     game: {
       mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId,
-      identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows,
+      identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows, town, history,
       actId: state.show.actId,
       crew: state.crew.map(({ role, zone }) => ({ role, zone })),
     },
@@ -57,6 +58,14 @@ function identityFrom(saved: Partial<Identity> | undefined): Identity {
     mask: saved?.mask === true,
     livery: known(identityOptions.liveries, saved?.livery, DEFAULT_IDENTITY.livery),
   };
+}
+
+/** A damaged ledger entry is dropped, never the whole save. */
+function historyFrom(saved: unknown): GameState['history'] {
+  if (!Array.isArray(saved)) return [];
+  return (saved as Partial<GameState['history'][number]>[])
+    .filter((h) => number(h?.day, 0, 1e9) && typeof h.town === 'string' && typeof h.weather === 'string' && number(h.shows, 0, 100))
+    .slice(0, HISTORY_LENGTH) as GameState['history'];
 }
 
 /** Throws on anything corrupt, from another version, or no longer valid. */
@@ -102,6 +111,8 @@ export function deserialize(text: string): { state: GameState; lighting: Lightin
     // Added after version 2 shipped; older saves simply start the town afresh.
     saturation: number(g.saturation, 0, 100) ? g.saturation : 0,
     townShows: number(g.townShows, 0, 100) ? Math.floor(g.townShows) : 0,
+    town: typeof g.town === 'string' ? g.town.slice(0, 40) : '',
+    history: historyFrom(g.history),
     news: 'Welcome back. The wagons are where you left them.',
   });
   if (acts.some((a) => a.id === g.actId)) state.show.actId = g.actId;

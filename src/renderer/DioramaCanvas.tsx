@@ -58,7 +58,7 @@ export function DioramaCanvas({ time, grid, fire }: SceneControls) {
 
   // Tap to place or select; drag a building to move it.
   const down = (event: PointerEvent<HTMLDivElement>) => {
-    if (!event.isPrimary || game.inspect || game.story) return;
+    if (!event.isPrimary || game.inspect || game.story || game.transit) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const cell = game.cellAt(event.clientX, event.clientY);
     const hit = cell && !game.placement && !game.settingPatrol ? game.structureAt(cell) : undefined;

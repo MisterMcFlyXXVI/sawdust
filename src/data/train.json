@@ -1,0 +1,24 @@
+{
+  "freightByTier": [1, 3, 4, 5, 7, 9, 11, 13],
+  "coachesByTier": [0, 0, 1, 1, 2, 2, 3, 3],
+  "angled": {
+    "rail_car": {
+      "size": [768, 533],
+      "shear": 0.368,
+      "origin": [462, 381],
+      "width": 488,
+      "keep": [[212, 0], [720, 0], [720, 215], [690, 262], [650, 306], [612, 328], [580, 328], [560, 312], [520, 304], [450, 336], [352, 386], [346, 424], [316, 452], [284, 464], [246, 458], [212, 446]]
+    }
+  },
+  "loads": [
+    {"type": "wagon", "name": "Show Wagon"},
+    {"type": "medicine_stage", "name": "Medicine Stage"},
+    {"type": "big_top", "name": "Big Top"},
+    {"type": "booth_ticket", "name": "Ticket Booth"},
+    {"type": "sideshow_tent", "name": "Sideshow"},
+    {"type": "concert_tent", "name": "Concert Tent"},
+    {"type": "menagerie", "name": "Menagerie"},
+    {"type": "midway_banner", "name": "Banner"},
+    {"type": "lamp_post", "name": "Lamps"}
+  ]
+}

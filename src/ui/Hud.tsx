@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { campaigns, identityOptions } from '../data';
 import { typeOf } from '../engine/grid';
+import { playedOut } from '../engine/modifiers';
 import { BuildDrawer } from './drawers/BuildDrawer';
 import { CrewDrawer } from './drawers/CrewDrawer';
 import { LedgerDrawer } from './drawers/LedgerDrawer';
@@ -9,6 +10,7 @@ import { PerfReadout } from './PerfReadout';
 import { RigCheck } from './RigCheck';
 import { Story } from './Story';
 import { TownStrip } from './TownStrip';
+import { TransitHud } from './TransitHud';
 import { money, useGame } from './useGame';
 
 interface HudProps {
@@ -47,6 +49,7 @@ export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
 
   if (game.inspect) return <RigCheck />;
   if (game.story) return <Story />;
+  if (game.transit) return <TransitHud />;
 
   return (
     <>
@@ -93,6 +96,14 @@ export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
             <span>{game.placement ? `Placing ${typeOf(game.placement.type).name}: tap the lot.` : 'Tap the lot to set the patrol.'}</span>
             <button type="button" onClick={() => (game.placement ? game.startPlacing(null) : game.askPatrol())}>
               Cancel
+            </button>
+          </div>
+        )}
+        {!tab && !game.placement && !game.settingPatrol && playedOut(state) && (
+          <div className="placard chip">
+            <span>This town is played out.</span>
+            <button type="button" onClick={() => game.strike()}>
+              Strike the Tents
             </button>
           </div>
         )}

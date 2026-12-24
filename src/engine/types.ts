@@ -81,6 +81,10 @@ export interface GameState {
   /** How worn out this town is, 0-100, and how many shows it has had. */
   saturation: number;
   townShows: number;
+  /** Where the show stands now; empty on the home lot. */
+  town: string;
+  /** Towns played, newest first. */
+  history: { day: number; town: string; weather: string; shows: number }[];
   /** What the show wagon pours: a drink id from modifiers.json. */
   drink: string;
   /** Sandbox switch that makes every day a Sunday. */

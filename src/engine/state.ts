@@ -56,6 +56,8 @@ export function newGame(overrides: Partial<GameState> = {}): GameState {
     infamy: 0,
     saturation: 0,
     townShows: 0,
+    town: '',
+    history: [],
     drink: 'hot',
     forceSunday: false,
     spawnTimer: 1,

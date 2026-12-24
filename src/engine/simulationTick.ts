@@ -164,7 +164,7 @@ function stepShow(s: GameState, dt: number): void {
     s.canvas = clamp(s.canvas - 20 * wear);
     show.phase = 'doors';
     show.timer = DOORS_SECONDS;
-    if (nextDay(s, audience)) s.news = 'This town is played out. On to the next!';
+    if (nextDay(s, audience)) s.news = 'This town is played out. Time to strike the tents!';
   }
 }
 

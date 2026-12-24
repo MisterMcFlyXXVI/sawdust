@@ -41,7 +41,7 @@ export function crowdFactor(s: GameState): number {
   const ordinances = campaignOf(s).ordinances.reduce((n, o) => (n * o.crowdPct) / 100, 1);
   const rival = s.rival ? (earlyTier(s) ? 0.85 : 0.75) : 1;
   const press = 1 - s.infamy / (earlyTier(s) ? 400 : 250);
-  const wornOut = free(s) ? 1 : 1 - Math.max(0, s.saturation - 60) / 200;
+  const wornOut = free(s) ? 1 : 1 - Math.max(0, s.saturation - 60) / 100;
   return ordinances * (weatherOf(s).crowdPct / 100) * rival * press * wornOut;
 }
 
@@ -109,32 +109,44 @@ export function notices(s: GameState): Notice[] {
   if (blueLaw(s)) list.push({ id: 'sunday', label: 'Sunday Law', detail: 'loud acts risk a fine.' });
   if (s.rival) list.push({ id: 'rival', label: 'Rival Bills', detail: 'another show has posted the town, and fewer folks come.' });
   if (s.infamy >= 20) list.push({ id: 'press', label: 'Bad Press', detail: `the papers keep folks away (heat ${Math.round(s.infamy)}).` });
-  if (!free(s) && s.saturation >= 70) list.push({ id: 'played', label: 'Town Played Out', detail: 'folks have seen it. The wagons will move on soon.' });
+  if (!free(s) && s.saturation >= 70) list.push({ id: 'played', label: 'Town Played Out', detail: 'folks have seen it, and fewer come. Strike the tents when you are ready.' });
   return list;
 }
 
-/**
- * Called after each show. A full house wears a town out faster, a loud buzz
- * holds it, and bad press or a dead buzz hurries the wagons on.
- * Returns true when the show has moved to a new town.
- */
-export function nextDay(s: GameState, audience = 0): boolean {
-  s.day += 1;
-  // Sandbox keeps whatever the switches say.
-  if (free(s)) return false;
-  s.infamy = Math.max(0, s.infamy - 3);
+/** The town has had all it wants of this show. */
+export const playedOut = (s: GameState) =>
+  s.mode === 'campaigns' && s.townShows >= TOWN_SHOWS[0] && (s.townShows >= TOWN_SHOWS[1] || townPressure(s) >= 100);
+
+function rollWeather(s: GameState): void {
   const campaign = campaignOf(s);
   let roll = Math.random() * campaign.weather.reduce((n, w) => n + w.weight, 0);
   s.weatherId = (campaign.weather.find((w) => (roll -= w.weight) <= 0) ?? campaign.weather[0]!).id;
-  const house = Math.min(1, audience / (tiers[s.tier - 1]?.guestCap ?? 14));
-  s.townShows += 1;
-  s.saturation = Math.min(100, s.saturation + (12 + 14 * house) * (s.buzz >= 60 ? 0.7 : 1));
-  const [least, most] = TOWN_SHOWS;
-  if (s.townShows < least || (s.townShows < most && townPressure(s) < 100)) return false;
+}
+
+/** New ground: a fresh crowd, new rules and its own weather. */
+export function newTown(s: GameState): void {
   s.saturation = 0;
   s.townShows = 0;
+  // Sandbox keeps whatever the switches say.
+  if (free(s)) return;
+  const campaign = campaignOf(s);
+  rollWeather(s);
   s.infamy = Math.round(s.infamy / 2);
   s.noAnimals = Math.random() < campaign.rules.noAnimalsChance;
   s.rival = Math.random() < campaign.rules.rivalChance;
-  return true;
+}
+
+/**
+ * Called after each show. A full house wears a town out faster and a loud buzz
+ * holds it. Returns true once the town is played out; the player strikes the tents.
+ */
+export function nextDay(s: GameState, audience = 0): boolean {
+  s.day += 1;
+  if (free(s)) return false;
+  s.infamy = Math.max(0, s.infamy - 3);
+  rollWeather(s);
+  const house = Math.min(1, audience / (tiers[s.tier - 1]?.guestCap ?? 14));
+  s.townShows += 1;
+  s.saturation = Math.min(100, s.saturation + (12 + 14 * house) * (s.buzz >= 60 ? 0.7 : 1));
+  return playedOut(s);
 }

@@ -172,3 +172,13 @@ Uploads are only read.
 Each campaign weather entry names a `condition` from `src/data/modifiers.json`
 (movement, rigging, lamp oil, favoured drink, what falls from the sky). Town
 rules (blue laws, animal bans, rival bills) are under `rules` in each campaign.
+
+## Show train
+
+`src/engine/consist.ts` couples the train from the tier, the lot and the crew.
+Every car has a drawn silhouette. These uploads replace one if present, all
+side views facing right with wheels on the bottom edge, on #FF00FF:
+`sprites/locomotive`, `sprites/tender`, `sprites/flatcar`, `sprites/coach`,
+`sprites/canvas_car`. Without `canvas_car` the angled `rail_car` art is trimmed
+and levelled using `angled` in `src/data/train.json`, so re-check those numbers
+if `rail_car` is replaced.

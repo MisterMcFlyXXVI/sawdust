@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { campaigns, modes, tiers } from '../../data';
 import { campaignOf } from '../../engine/modifiers';
+import { canStrike } from '../../engine/transit';
 import { useGame } from '../useGame';
 
 export function ShowDrawer() {
@@ -74,6 +75,14 @@ export function ShowDrawer() {
             </button>
           </div>
         </>
+      )}
+      {state.mode !== 'winter_quarters' && (
+        <div className="row">
+          <span>{canStrike(state) ? 'Take the show train to the next town.' : 'Play one show here before moving on.'}</span>
+          <button type="button" disabled={!canStrike(state)} onClick={() => game.strike()}>
+            Board the Train
+          </button>
+        </div>
       )}
       <div className="row">
         <span>The fire, the scandal and a new face. Nothing is lost until you open the new show.</span>

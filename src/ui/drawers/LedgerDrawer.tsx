@@ -1,6 +1,7 @@
 import { modifierData, roustabouts, tiers } from '../../data';
 import { brewPerMinute, campaignOf, conditionOf, DAYS, drinkSuits, feeFor, notices, townPressure, weatherOf } from '../../engine/modifiers';
 import { oilPerMinute, readiness, tierOf } from '../../engine/simulationTick';
+import { canStrike, townName } from '../../engine/transit';
 import { EDITOR_FEE, PASTE_OVER_FEE } from '../../engine/store';
 import { Meter } from '../Meter';
 import { money, useGame } from '../useGame';
@@ -21,7 +22,7 @@ export function LedgerDrawer() {
     <>
       <h2 className="gazette">The {bare} Gazette</h2>
       <p>
-        Presented by <b>{state.identity.stageName}</b>. {DAYS[state.day % 7]}, {weatherOf(state).name}.
+        Presented by <b>{state.identity.stageName}</b>. {DAYS[state.day % 7]} at {townName(state)}, {weatherOf(state).name}.
       </p>
       <div className="row">
         <span>
@@ -35,6 +36,14 @@ export function LedgerDrawer() {
       <Meter label="Buzz" value={state.buzz} />
       <Meter label="Readiness" value={readiness(state)} />
       {!free && <Meter label="Town worn out" value={Math.min(100, townPressure(state))} />}
+      {state.mode !== 'winter_quarters' && (
+        <div className="row">
+          <span>{canStrike(state) ? 'Load the train and move to the next town.' : 'Play one show here before moving on.'}</span>
+          <button type="button" disabled={!canStrike(state)} onClick={() => game.strike()}>
+            Strike the Tents
+          </button>
+        </div>
+      )}
       <p>
         Ticket {money(tierOf(state).ticketPrice)}. Wages {money(wages)} lamp oil {money(oilPerMinute(state))} and coal or ice {money(brewPerMinute(state))} a minute. {state.guests.length} guests on the lot.
       </p>
@@ -75,6 +84,18 @@ export function LedgerDrawer() {
             Advance
           </button>
         </div>
+      )}
+      {state.history.length > 0 && (
+        <>
+          <p>
+            <b>Towns played</b>
+          </p>
+          {state.history.slice(0, 5).map((h) => (
+            <p key={`${h.day}-${h.town}`}>
+              {h.town}, {DAYS[h.day % 7]}, {h.weather}
+            </p>
+          ))}
+        </>
       )}
     </>
   );

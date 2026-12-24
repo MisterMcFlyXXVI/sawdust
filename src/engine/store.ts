@@ -7,6 +7,8 @@ import { load, store, type Lighting } from './save';
 import { crewMember, newGame } from './state';
 import { feeFor, isSunday } from './modifiers';
 import { cleanName } from './names';
+import { cue } from './cues';
+import { arrive, canStrike, choose, planJourney, rollJourney, type Journey } from './transit';
 import type { GameState, GridPoint, Identity, Placed } from './types';
 
 export interface Placement {
@@ -48,6 +50,10 @@ export class GameStore {
   inspect: Inspect | null = null;
   /** The prologue and rebrand screens. Nothing is lost until the new show opens. */
   story: StoryStep | null = null;
+  /** The move to the next town. Nothing is saved until the train arrives. */
+  transit: Journey | null = null;
+  /** Counts arrivals, so the renderer knows to play the unloading. */
+  unloads = 0;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private sinceSave = 0;
   private version = 0;
@@ -95,6 +101,7 @@ export class GameStore {
       this.selectedId = null;
       this.selectedRole = null;
       this.settingPatrol = false;
+      this.transit = null;
     });
     this.save();
   }
@@ -114,6 +121,7 @@ export class GameStore {
   advance(realSeconds: number): void {
     // The show holds its breath during the story; only the evacuation moves.
     if (this.story === 'fire') for (const guest of this.state.guests) walk(guest, realSeconds, 2.6);
+    else if (this.transit) this.travel(realSeconds * this.state.speed);
     else if (!this.story) simulationTick(this.state, realSeconds * this.state.speed);
     this.sinceSave += realSeconds;
     if (this.sinceSave >= AUTOSAVE_SECONDS) {
@@ -335,6 +343,7 @@ export class GameStore {
       this.state.weatherId = campaign.weather[0]?.id ?? '';
       this.state.noAnimals = false;
       this.state.rival = false;
+      this.state.town = '';
       this.state.saturation = 0;
       this.state.townShows = 0;
       this.state.news = `The show crosses to ${campaign.stops[stopIndex]?.name ?? campaign.title}.`;
@@ -392,6 +401,50 @@ export class GameStore {
 
   get sunday(): boolean {
     return isSunday(this.state);
+  }
+
+  // ---------- moving towns ----------
+  strike() {
+    if (this.story || this.transit || !canStrike(this.state)) return;
+    this.change(() => {
+      this.transit = planJourney(this.state);
+      this.placement = null;
+      this.selectedId = null;
+      this.settingPatrol = false;
+      this.state.speed = 1;
+    });
+    cue('whistle');
+  }
+
+  private travel(seconds: number) {
+    const journey = this.transit!;
+    if (!rollJourney(journey, seconds)) return;
+    if (journey.halted) this.emit();
+    else this.unload(journey);
+  }
+
+  private unload(journey: Journey) {
+    arrive(this.state, journey);
+    this.unloads += 1;
+    this.save();
+    this.emit();
+  }
+
+  chooseStopover(optionId: string) {
+    if (this.transit && choose(this.state, this.transit, optionId)) this.emit();
+  }
+
+  /** Before arrival nothing has changed, so there is nothing to undo. */
+  turnBack() {
+    if (this.transit?.phase !== 'rolling') return;
+    this.change(() => {
+      this.transit = null;
+      this.state.news = 'The wagons stay where they are.';
+    });
+  }
+
+  openGates() {
+    if (this.transit?.phase === 'arrived') this.change(() => (this.transit = null));
   }
 
   // ---------- story and rebrand ----------

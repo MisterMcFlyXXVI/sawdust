@@ -1,0 +1,78 @@
+{
+  "seconds": 32,
+  "stopovers": [0.34, 0.67],
+  "towns": {
+    "america": ["Cedar Falls", "Prosperity", "Dry Fork", "Harmony Junction", "Sweetwater", "Ashford Crossing", "Millbrook"],
+    "france": ["Saint-Aubin", "Clairmont", "Vieux Pont", "La Roche Blanche", "Montferrand", "Belleville"],
+    "germany": ["Eichenfeld", "Lindenau", "Rothbach", "Kaltenberg", "Weidenbruck", "Grunhof"],
+    "russia": ["Berezovka", "Zarechye", "Sosnovsk", "Krasny Yar", "Olkhovka", "Novaya Sloboda"],
+    "italy": ["San Lorenzo", "Montebello", "Castelverde", "Porto Ombra", "Villanova", "Rocca Alta"],
+    "world_tour": ["Port Said", "Valparaiso", "Bombay", "Yokohama"]
+  },
+  "events": [
+    {
+      "id": "coal",
+      "title": "The Tender Runs Low",
+      "text": "The fireman scrapes the last of the coal. There is a depot at the next tank.",
+      "options": [
+        {"id": "buy", "label": "Buy Coal", "cost": 12},
+        {"id": "oil", "label": "Burn the Lamp Oil", "buzz": -10, "outcome": "You roll in with the lamps half dark."}
+      ]
+    },
+    {
+      "id": "trestle",
+      "title": "Washed-Out Trestle",
+      "text": "Spring water has taken two bents of the bridge at Cutter's Creek.",
+      "options": [
+        {"id": "gang", "label": "Hire the Section Gang", "cost": 18},
+        {"id": "wait", "label": "Wait for the Water", "days": 1, "buzz": -8, "rigging": 12, "outcome": "A day lost, and the riggers put it to use."}
+      ]
+    },
+    {
+      "id": "stray",
+      "title": "A Stray Performer",
+      "text": "A fire-eater with a carpet bag asks to ride. They do not say who they are leaving.",
+      "options": [
+        {"id": "aboard", "label": "Take Them Aboard", "cost": 8, "buzz": 14, "infamy": 8, "outcome": "Good for the bills, and someone is asking after them."},
+        {"id": "fare", "label": "Stand Them a Meal", "cost": 4, "reputation": 3},
+        {"id": "wave", "label": "Wave From the Platform"}
+      ]
+    },
+    {
+      "id": "posters",
+      "title": "Bill-Posters at the Switchyard",
+      "text": "A rival outfit's paste wagon is heading for the same town.",
+      "options": [
+        {"id": "paste", "label": "Race Them With Paste", "cost": 15, "buzz": 8, "infamy": 8, "rival": false, "outcome": "Your bills go up first."},
+        {"id": "let", "label": "Let Them Post", "rival": true, "outcome": "Their colours will be waiting for you."}
+      ]
+    },
+    {
+      "id": "hotbox",
+      "title": "A Hot Box",
+      "text": "Smoke curls from an axle journal under the canvas car.",
+      "options": [
+        {"id": "yard", "label": "Pay the Yard Man", "cost": 14},
+        {"id": "crew", "label": "Let the Crew Pack It", "rigging": -15, "outcome": "Greasy work at night wears the riggers out."}
+      ]
+    },
+    {
+      "id": "reporter",
+      "title": "A Newspaperman Aboard",
+      "text": "A stringer for the county paper has found the pie car.",
+      "options": [
+        {"id": "supper", "label": "Stand Him Supper", "cost": 10, "infamy": -20},
+        {"id": "boot", "label": "Show Him the Step", "buzz": 6, "infamy": 10, "outcome": "He writes it up, and not kindly."}
+      ]
+    },
+    {
+      "id": "blow",
+      "title": "Wind on the Flats",
+      "text": "A black sky ahead, and the canvas is riding on open cars.",
+      "options": [
+        {"id": "lash", "label": "Halt and Lash Down", "rigging": -8, "buzz": -5},
+        {"id": "run", "label": "Run Through It", "canvas": -18}
+      ]
+    }
+  ]
+}

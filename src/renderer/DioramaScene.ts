@@ -10,6 +10,7 @@ import type { SkeletalRig } from '../rigs/SkeletalRig';
 import { loadImage, loadIndex, loadRig, type LoadedSprite } from './assetLoader';
 import * as fallback from './fallbackArt';
 import { RigInspector } from './RigInspector';
+import { TrainScene } from './TrainScene';
 import { lightingAt, withFire } from './lighting';
 import { Emitter } from './particles';
 import { Precipitation } from './precipitation';
@@ -93,6 +94,10 @@ export class DioramaScene {
   private readonly crowd = fallback.crowdArt();
   private readonly ghost = new Sprite();
   private readonly inspector = new RigInspector();
+  private readonly train: TrainScene;
+  /** Arrivals already unloaded, and when the latest began. */
+  private unloaded = 0;
+  private unloadStart = -100;
   private smokeSources: { x: number; y: number }[] = [];
   private fireAt = { x: 0, y: 100 };
 
@@ -156,6 +161,8 @@ export class DioramaScene {
     this.grading.addChild(this.wash, this.flatWash, this.grain, this.vignette);
 
     app.stage.addChild(this.ground, this.world, this.atmosphere, this.grading);
+    this.train = new TrainScene(this.art, this.amber, dot);
+    app.stage.addChild(this.train);
     // Debug view, above the four diorama layers.
     app.stage.addChild(this.inspector);
     this.layout();
@@ -340,6 +347,25 @@ export class DioramaScene {
     building.shadow.destroy();
     for (const glow of building.glows) glow.sprite.destroy();
     this.buildings.delete(id);
+  }
+
+  /** Fresh off the train, the lot goes up piece by piece. */
+  private unload(t: number): void {
+    if (this.game.unloads !== this.unloaded) {
+      this.unloaded = this.game.unloads;
+      this.unloadStart = t;
+    }
+    let order = 0;
+    for (const placed of this.game.state.structures) {
+      const building = this.buildings.get(placed.id);
+      if (!building) continue;
+      const done = Math.min(1, Math.max(0, (t - this.unloadStart - order++ * 0.22) / 0.7));
+      const rest = building.y + (typeOf(placed.type).size * TILE_HEIGHT) / 2 * 0.8;
+      building.holder.y = rest - (1 - done) * (1 - done) * 70;
+      building.holder.visible = done > 0;
+      building.shadow.alpha = 0.55 * done;
+      for (const glow of building.glows) glow.sprite.visible = done === 1;
+    }
   }
 
   // ---------- people ----------
@@ -575,6 +601,7 @@ export class DioramaScene {
     }
     this.grain.width = width;
     this.grain.height = height;
+    this.train.layout(width, height);
   };
 
   private readonly tick = (): void => {
@@ -592,11 +619,21 @@ export class DioramaScene {
     perf.resolution = this.app.renderer.resolution;
     this.frame++;
     this.game.advance(dt);
+
+    const journey = this.game.transit;
+    const onTheLine = journey?.phase === 'rolling';
+    for (const layer of [this.ground, this.world, this.atmosphere, this.grading]) layer.visible = !onTheLine;
+    this.train.visible = onTheLine;
+    if (journey && onTheLine) {
+      this.train.tick(dt, journey, this.game.state, !journey.halted, this.quality);
+      return;
+    }
     this.inspector.update(this.game.inspect, dt, this.app.screen.width, this.app.screen.height, this.game.state.identity);
     this.changeClothes();
     this.syncBuildings();
     this.syncPeople(t);
     this.drawMarkers(t);
+    this.unload(t);
 
     const state = this.game.state;
     const burning = this.controls.fire || this.game.story === 'fire';

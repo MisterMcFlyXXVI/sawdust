@@ -132,3 +132,45 @@ export interface GeneratedIndex {
   /** True when the rebrand costumes were built. */
   wardrobe?: boolean;
 }
+
+export interface RouteOption {
+  id: string;
+  label: string;
+  /** Cash, at the Tier 3 rate; scaled like other fees. */
+  cost?: number;
+  buzz?: number;
+  infamy?: number;
+  reputation?: number;
+  rigging?: number;
+  canvas?: number;
+  /** Extra days lost on the line. */
+  days?: number;
+  /** Sets or clears a rival in the next town. */
+  rival?: boolean;
+  outcome?: string;
+}
+
+export interface Route {
+  /** Journey length at normal speed. */
+  seconds: number;
+  /** Where along the line (0-1) the train stops for a choice. */
+  stopovers: number[];
+  towns: Record<string, string[] | undefined>;
+  events: { id: string; title: string; text: string; options: RouteOption[] }[];
+}
+
+/** How to turn art drawn at an angle into a side view: trim it, then level it. */
+export interface AngledArt {
+  size: number[];
+  shear: number;
+  origin: number[];
+  width: number;
+  keep: number[][];
+}
+
+export interface TrainData {
+  angled: Record<string, AngledArt | undefined>;
+  freightByTier: number[];
+  coachesByTier: number[];
+  loads: { type: string; name: string }[];
+}

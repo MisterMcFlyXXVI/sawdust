@@ -600,3 +600,31 @@ fieldset legend,
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+.stopover .chips button,
+.arrival .actions button {
+  min-height: 44px;
+  padding: 4px 10px;
+}
+
+.stopover button small {
+  display: block;
+  font: 600 0.65rem var(--body);
+}
+
+.bar .miles {
+  flex: 1 1 100%;
+  grid-template-columns: 60px 1fr;
+  font-size: 0.7rem;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .bar .miles {
+    flex: 1 1 60px;
+    grid-template-columns: 1fr;
+  }
+
+  .bar .miles > span {
+    display: none;
+  }
+}
