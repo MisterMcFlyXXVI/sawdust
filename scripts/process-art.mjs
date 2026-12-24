@@ -136,30 +136,89 @@ const SPAN = 292;
 
 const solid = (image, x, y) => image.data[(y * image.width + x) * 4 + 3] >= 96;
 
-/** Splits the sheet into trimmed parts. Problems are logged, never rejected. */
+/** Numbers every separate piece of art and notes its size and centre. */
+function pieces(image) {
+  const { width, height } = image;
+  const ids = new Int32Array(width * height);
+  const list = [];
+  const stack = [];
+  for (let start = 0; start < ids.length; start++) {
+    if (ids[start] || image.data[start * 4 + 3] < 96) continue;
+    const piece = { id: list.length + 1, count: 0, x: 0, y: 0, left: width, top: height, right: 0, bottom: 0 };
+    ids[start] = piece.id;
+    stack.push(start);
+    while (stack.length) {
+      const p = stack.pop();
+      const x = p % width;
+      const y = (p - x) / width;
+      piece.count++;
+      piece.x += x;
+      piece.y += y;
+      piece.left = Math.min(piece.left, x);
+      piece.right = Math.max(piece.right, x + 1);
+      piece.top = Math.min(piece.top, y);
+      piece.bottom = Math.max(piece.bottom, y + 1);
+      for (const q of [x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1, p - width, p + width]) {
+        if (q >= 0 && q < ids.length && !ids[q] && image.data[q * 4 + 3] >= 96) {
+          ids[q] = piece.id;
+          stack.push(q);
+        }
+      }
+    }
+    piece.x /= piece.count;
+    piece.y /= piece.count;
+    list.push(piece);
+  }
+  return { ids, list };
+}
+
+/** A copy of one box holding only its own pieces and their soft edges. */
+function lift(image, ids, own, box) {
+  const data = Buffer.alloc(box.width * box.height * 4);
+  const mine = (x, y) => x >= 0 && y >= 0 && x < image.width && y < image.height && own.has(ids[y * image.width + x]);
+  for (let y = 0; y < box.height; y++) {
+    for (let x = 0; x < box.width; x++) {
+      const [sx, sy] = [box.left + x, box.top + y];
+      let keep = mine(sx, sy);
+      for (let dy = -2; dy <= 2 && !keep; dy++) {
+        for (let dx = -2; dx <= 2 && !keep; dx++) keep = mine(sx + dx, sy + dy);
+      }
+      if (!keep) continue;
+      const from = (sy * image.width + sx) * 4;
+      image.data.copy(data, (y * box.width + x) * 4, from, from + 4);
+    }
+  }
+  return { data, width: box.width, height: box.height };
+}
+
+/**
+ * Splits the sheet into trimmed parts. A piece of art belongs to the cell that
+ * holds its centre, so a drawing that strays over a grid line stays whole.
+ * Problems are logged, never rejected.
+ */
 function cells(image, file) {
   const cellWidth = Math.floor(image.width / 3);
   const cellHeight = Math.floor(image.height / 2);
-  const boxes = {};
   if (Math.min(image.data[0], image.data[2]) - image.data[1] <= 180 && image.data[3] > 0) {
     console.warn(`  note: ${file} has no magenta or transparent corner; the background will show`);
   }
+  const { ids, list } = pieces(image);
+  const parts = {};
   CELLS.forEach((name, i) => {
-    const left = (i % 3) * cellWidth;
-    const top = Math.floor(i / 3) * cellHeight;
-    const right = left + cellWidth;
-    const bottom = top + cellHeight;
-    let box = bounds(image, { left, top, right, bottom });
-    if (!box) {
+    // Specks of a few pixels are compression noise, not art.
+    const found = list.filter((p) => p.count > 40 && Math.min(2, Math.floor(p.x / cellWidth)) + 3 * Math.min(1, Math.floor(p.y / cellHeight)) === i);
+    if (!found.length) {
       console.warn(`  note: the ${name} cell of ${file} is empty; that part is left out`);
-      box = { left, top, width: 1, height: 1 };
-    } else if (box.left === left || box.top === top || box.left + box.width === right || box.top + box.height === bottom) {
-      console.warn(`  note: ${name} touches the edge of its cell and may be cut off`);
+      parts[name] = { data: Buffer.alloc(4), width: 1, height: 1 };
+      return;
     }
-    boxes[name] = box;
+    const left = Math.min(...found.map((p) => p.left));
+    const top = Math.min(...found.map((p) => p.top));
+    const box = { left, top, width: Math.max(...found.map((p) => p.right)) - left, height: Math.max(...found.map((p) => p.bottom)) - top };
+    parts[name] = lift(image, ids, new Set(found.map((p) => p.id)), box);
     console.log(`  ${name}: ${box.width}x${box.height}`);
   });
-  return boxes;
+  return parts;
 }
 
 /** Trims a part to a polygon given in 0..1 of its own box. */
@@ -262,7 +321,7 @@ async function sliceSheet(file, folder, role, rig) {
     }
     const left = Math.round(at[0] - spec.anchorX * width);
     const top = Math.round(at[1] - spec.anchorY * height);
-    let part = await raw(image).extract(boxes[name]).resize(width, height, { fit: 'fill' }).png().toBuffer();
+    let part = await raw(boxes[name]).resize(width, height, { fit: 'fill' }).png().toBuffer();
     if (spec.patch) part = await patch(part, spec.patch, width, height);
     if (spec.keep) part = await cut(part, spec.keep, width, height);
     let layer = await blank().composite([{ input: part, left, top }]).png().toBuffer();

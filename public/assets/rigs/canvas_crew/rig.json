@@ -12,6 +12,6 @@
   "animations": {
     "idle": {"frames": 8, "fps": 8, "parts": {"torso": {"bob": 4}, "head": {"bob": 4}, "arm_front": {"bob": 4, "rotate": 3}, "arm_back": {"bob": 4, "rotate": -2}}},
     "walk": {"frames": 8, "fps": 12, "parts": {"leg_front": {"rotate": 19}, "leg_back": {"rotate": -19}, "arm_front": {"rotate": -15}, "arm_back": {"rotate": 10}, "head": {"rotate": 2}}},
-    "work": {"frames": 8, "fps": 10, "parts": {"torso": {"bob": 2}, "head": {"bob": 2, "rotate": 2}, "arm_front": {"bob": 2, "angle": -40, "rotate": 24}, "arm_back": {"bob": 2, "angle": -20, "rotate": 18, "phase": 0.5}}}
+    "work": {"frames": 8, "fps": 10, "parts": {"torso": {"bob": 2}, "head": {"bob": 2, "rotate": 2}, "arm_front": {"bob": 2, "angle": -14, "rotate": 10}, "arm_back": {"bob": 2, "angle": -20, "rotate": 18, "phase": 0.5}}}
   }
 }
