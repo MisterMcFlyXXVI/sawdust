@@ -11,6 +11,12 @@ import type { Quality } from './quality';
 import * as textures from './textures';
 
 /** Units: y = 0 is the railhead, the engine's nose is at x = 0 and cars trail to the left. */
+/** Where wheels meet the drawn rail. */
+const RAIL = 3;
+const UNIT = trainData.couplerUnits;
+const ART_SCALE = UNIT / trainData.couplerPx;
+/** Coupler faces bite slightly so no seam shows; drawn stand-ins keep a gap. */
+const BITE = 1.5;
 const GAP = 14;
 const LENGTH: Record<Car['kind'], number> = { loco: 190, tender: 92, flat: 150, coach: 180, box: 172 };
 const DECK = -30;
@@ -32,12 +38,17 @@ export class TrainScene extends Container {
   private readonly smoke: Emitter;
   private readonly wheels: Graphics[] = [];
   private readonly glows: { sprite: Sprite; seed: number }[] = [];
+  private readonly windows: Graphics[] = [];
+  private readonly cars: { node: Container; bob: number; x: number }[] = [];
+  /** Hook for animals and clowns: any car art supplied as a sheet plays its frames. */
+  private readonly framed: { sprite: Sprite; frames: Texture[] }[] = [];
   private readonly shade: Sprite;
   private key = '';
   private length = 0;
   private stack = { x: -40, y: -150 };
   private rolled = 0;
   private seconds = 0;
+  private journey: Journey | null = null;
   private view = { width: 1, height: 1 };
 
   constructor(
@@ -105,7 +116,7 @@ export class TrainScene extends Container {
   layout(width: number, height: number): void {
     this.view = { width, height };
     const portrait = height > width;
-    const scale = portrait ? width / 560 : Math.min(width / 900, height / 420);
+    const scale = portrait ? width / 500 : Math.min(width / 900, height / 420);
     // The line sits clear of the cards along the bottom.
     const rail = height * (portrait ? 0.56 : 0.46);
     for (const node of [this.stars, this.land, this.train, this.smoke]) {
@@ -127,17 +138,33 @@ export class TrainScene extends Container {
     if (key === this.key) return;
     this.key = key;
     for (const child of this.train.removeChildren()) child.destroy({ children: true });
-    this.wheels.length = 0;
-    this.glows.length = 0;
+    this.wheels.length = this.glows.length = this.windows.length = this.cars.length = this.framed.length = 0;
     let x = 0;
-    for (const car of cars) {
-      const length = LENGTH[car.kind];
-      const node = this.build(car, length);
+    let coupled = false;
+    cars.forEach((car, i) => {
+      const art = this.art.has(car.kind === 'flat' ? 'flatcar' : car.asset!);
+      const { node, length } = this.build(car);
+      if (i) x += coupled && art ? BITE : -GAP;
       node.x = x - length;
       this.train.addChild(node);
-      x -= length + GAP;
-    }
-    this.length = -x - GAP;
+      this.cars.push({ node, bob: trainData.bob[car.asset ?? ''] ?? trainData.bob.default ?? 0, x: node.x });
+      x = node.x;
+      coupled = art;
+    });
+    this.length = -x;
+  }
+
+  /** Car art arrives already sized to a common coupler height; stand it on the rail. */
+  private carArt(key: string): { sprite: Sprite; length: number } | null {
+    const art = this.art.get(key);
+    const texture = art?.frames[0];
+    if (!art || !texture) return null;
+    const sprite = new Sprite(texture);
+    sprite.anchor.set(0, 1);
+    sprite.scale.set(ART_SCALE);
+    sprite.position.set(0, RAIL);
+    if (art.frames.length > 1) this.framed.push({ sprite, frames: art.frames });
+    return { sprite, length: texture.width * ART_SCALE };
   }
 
   private sprite(key: string, width: number, height: number, x: number, y: number): Sprite | null {
@@ -148,26 +175,6 @@ export class TrainScene extends Container {
     sprite.scale.set(Math.min(width / texture.width, height / texture.height));
     sprite.position.set(x, y);
     return sprite;
-  }
-
-  /** The uploaded rail car is drawn at an angle on its own track; show its long side. */
-  private levelled(key: string, length: number): Container | null {
-    const texture = this.art.get(key)?.frames[0];
-    const view = trainData.angled[key];
-    if (!texture || !view) return null;
-    const [width, height] = view.size as [number, number];
-    const sprite = new Sprite(texture);
-    sprite.width = width;
-    sprite.height = height;
-    const keep = new Graphics().poly(view.keep.flat()).fill(PALETTE.ink);
-    sprite.mask = keep;
-    const car = new Container();
-    car.addChild(sprite, keep);
-    car.pivot.set(view.origin[0]!, view.origin[1]!);
-    car.skew.y = view.shear;
-    car.scale.set(length / view.width);
-    car.position.set(length / 2, -2);
-    return car;
   }
 
   private wheel(node: Container, x: number, radius: number): void {
@@ -192,15 +199,30 @@ export class TrainScene extends Container {
     this.glows.push({ sprite, seed: this.glows.length * 1.7 });
   }
 
-  /** Uses uploaded or generated art where there is some, and a drawn silhouette where not. */
-  private build(car: Car, length: number): Container {
+  /** A spot given in coupler heights: along from the car's left end, up from the rail. */
+  private spot([along, up]: number[]): { x: number; y: number } {
+    return { x: along! * UNIT, y: RAIL - up! * UNIT };
+  }
+
+  /** Uses uploaded art where there is some, and a drawn silhouette where not. */
+  private build(car: Car): { node: Container; length: number } {
     const node = new Container();
-    const own = car.asset && car.kind !== 'flat' ? this.sprite(car.asset, length, 130, length / 2, 0) : null;
+    const own = this.carArt(car.kind === 'flat' ? 'flatcar' : car.asset!);
+    const length = own?.length ?? LENGTH[car.kind];
     const g = new Graphics();
     node.addChild(g);
+    if (own) node.addChild(own.sprite);
+
     if (car.kind === 'loco') {
-      if (own) node.addChild(own);
-      else {
+      if (own) {
+        const { stack, headlamp, cab } = trainData.loco;
+        const top = this.spot(stack);
+        this.stack = { x: top.x - length, y: top.y };
+        const front = this.spot(headlamp);
+        const inside = this.spot(cab);
+        this.lamp(node, front.x, front.y, 80);
+        this.lamp(node, inside.x, inside.y, 44);
+      } else {
         g.roundRect(48, -92, 112, 56, 24).fill(PALETTE.walnut).stroke({ width: 3, color: PALETTE.cream });
         for (const x of [70, 110, 146]) g.rect(x, -92, 6, 56).fill(PALETTE.gold);
         g.rect(0, -112, 56, 78).fill(PALETTE.vermilion).stroke({ width: 3, color: PALETTE.ink });
@@ -212,60 +234,72 @@ export class TrainScene extends Container {
         this.wheel(node, 34, 24);
         this.wheel(node, 88, 24);
         this.wheel(node, 140, 15);
+        this.stack = { x: -length + 134, y: -140 };
+        this.lamp(node, 168, -66, 90);
       }
-      this.stack = { x: -length + 134, y: -140 };
-      this.lamp(node, 168, -66, 90);
-      this.lamp(node, 26, -87, 50);
     } else if (car.kind === 'tender') {
-      if (own) node.addChild(own);
-      else {
+      if (!own) {
         g.poly([2, -34, 6, -88, length - 2, -88, length - 2, -34]).fill(PALETTE.prussian).stroke({ width: 3, color: PALETTE.ink });
         g.poly([10, -88, 30, -104, 52, -96, 74, -106, 88, -88]).fill(PALETTE.ink).rect(10, -70, length - 20, 5).fill(PALETTE.gold);
         this.wheel(node, 24, 15);
         this.wheel(node, length - 24, 15);
       }
     } else if (car.kind === 'coach') {
-      if (own) node.addChild(own);
-      else {
+      const lit = new Graphics();
+      if (own) {
+        const w = trainData.coachWindows;
+        for (let i = 0; i < w.count; i++) {
+          const at = this.spot([w.first + i * w.pitch, w.y]);
+          lit.rect(at.x - (w.width * UNIT) / 2, at.y - (w.height * UNIT) / 2, w.width * UNIT, w.height * UNIT);
+        }
+      } else {
         g.roundRect(2, -114, length - 4, 80, 8).fill(PALETTE.vermilion).stroke({ width: 3, color: PALETTE.ink });
         g.roundRect(12, -126, length - 24, 14, 6).fill(PALETTE.walnut);
-        for (let x = 18; x < length - 30; x += 30) g.rect(x, -98, 18, 30).fill(PALETTE.gold).stroke({ width: 2, color: PALETTE.ink });
+        for (let x = 18; x < length - 30; x += 30) {
+          g.rect(x, -98, 18, 30).fill(PALETTE.gold).stroke({ width: 2, color: PALETTE.ink });
+          lit.rect(x, -98, 18, 30);
+        }
         for (const x of [24, 50, length - 50, length - 24]) this.wheel(node, x, 13);
       }
-      for (const x of [length * 0.25, length * 0.5, length * 0.75]) this.lamp(node, x, own ? -62 : -82, 46);
+      lit.fill(PALETTE.amber);
+      lit.blendMode = 'add';
+      node.addChild(lit);
+      this.windows.push(lit);
     } else if (car.kind === 'box') {
-      // Side-view art if uploaded; else the rail car levelled; else a drawn boxcar.
-      const art = own ?? this.levelled('rail_car', length);
-      if (art) {
-        node.addChild(art);
-        return node;
+      if (!own) {
+        g.rect(2, -110, length - 4, 80).fill(PALETTE.walnut).stroke({ width: 3, color: PALETTE.ink });
+        g.moveTo(52, -110).lineTo(52, -30).moveTo(88, -110).lineTo(88, -30).moveTo(52, -110).lineTo(88, -30).stroke({ width: 3, color: PALETTE.ink });
+        for (const x of [24, length - 24]) this.wheel(node, x, 15);
       }
-      g.rect(2, -110, length - 4, 80).fill(PALETTE.walnut).stroke({ width: 3, color: PALETTE.ink });
-      g.moveTo(52, -110).lineTo(52, -30).moveTo(88, -110).lineTo(88, -30).moveTo(52, -110).lineTo(88, -30).stroke({ width: 3, color: PALETTE.ink });
-      for (const x of [24, length - 24]) this.wheel(node, x, 15);
     } else {
-      const deck = this.sprite('flatcar', length, 70, length / 2, 0);
-      if (deck) node.addChild(deck);
-      else {
+      const deck = own ? RAIL - trainData.flatDeck * UNIT : DECK - 8;
+      if (!own) {
         g.rect(0, DECK - 8, length, 14).fill(PALETTE.walnut).stroke({ width: 3, color: PALETTE.ink });
         for (const x of [24, 52, length - 52, length - 24]) this.wheel(node, x, 13);
       }
-      const load = car.asset ? this.sprite(car.asset, length - 14, car.asset === 'lamp_post' ? 92 : 124, length / 2, DECK + 5) : null;
+      // Ground-standing art has a soft base, so it settles a few units into the deck.
+      const load = car.asset ? this.sprite(car.asset, length - 40, car.asset === 'lamp_post' ? 92 : 118, length / 2, deck + 5) : null;
       if (load) node.addChild(load);
       else {
         // No art for this load: a roped and sheeted shape stands in.
+        const mid = length / 2;
         const sheet = new Graphics();
-        sheet.poly([16, DECK - 8, 30, DECK - 62, length / 2, DECK - 82, length - 30, DECK - 62, length - 16, DECK - 8]).fill(PALETTE.cream).stroke({ width: 3, color: PALETTE.ink });
-        sheet.moveTo(34, DECK - 8).lineTo(length / 2, DECK - 82).lineTo(length - 34, DECK - 8).stroke({ width: 2, color: PALETTE.walnut });
+        sheet.poly([mid - 60, deck, mid - 46, deck - 54, mid, deck - 74, mid + 46, deck - 54, mid + 60, deck]).fill(PALETTE.cream).stroke({ width: 3, color: PALETTE.ink });
+        sheet.moveTo(mid - 42, deck).lineTo(mid, deck - 74).lineTo(mid + 42, deck).stroke({ width: 2, color: PALETTE.walnut });
         node.addChild(sheet);
       }
     }
-    return node;
+    return { node, length };
   }
 
   /** @param rolling false while the train stands for a stopover or a pause. */
   tick(dt: number, journey: Journey, state: GameState, rolling: boolean, quality: Quality): void {
     this.couple(state);
+    // Every trip starts on the engine.
+    if (journey !== this.journey) {
+      this.journey = journey;
+      this.seconds = this.rolled = 0;
+    }
     const pace = rolling ? state.speed : 0;
     this.seconds += dt;
     this.rolled += dt * pace;
@@ -280,11 +314,18 @@ export class TrainScene extends Container {
     // A long train is shown a stretch at a time, panning from engine to tail and back.
     const window = this.view.width / this.train.scale.x - 40;
     const spare = this.length - window;
-    const pan = spare > 0 ? spare * (0.5 - 0.5 * Math.cos(t * Math.min(0.5, 90 / spare))) : 0;
+    const pan = spare > 0 ? spare * (0.5 - 0.5 * Math.cos(Math.max(0, t - 4) * Math.min(0.5, 360 / spare))) : 0;
     const nose = spare > 0 ? window / 2 + pan : this.length / 2;
-    const jolt = pace ? Math.sin(t * 17) * 0.8 : 0;
-    this.train.pivot.set(-nose, jolt);
-    this.smoke.pivot.set(-nose, jolt);
+    this.train.pivot.set(-nose, 0);
+    this.smoke.pivot.set(-nose, 0);
+
+    // Each car dips as it crosses a rail joint. Downward only, so no wheel floats,
+    // and tied to distance rolled, so it stops on Pause and quickens at 2x.
+    for (const car of this.cars) {
+      const joint = Math.max(0, Math.sin(this.rolled * 11 + car.x * 0.021));
+      car.node.y = quality.level > 0 ? car.bob * joint * joint : 0;
+    }
+    for (const { sprite, frames } of this.framed) sprite.texture = frames[Math.floor(this.rolled * 6) % frames.length]!;
 
     // Dusk deepens into night along the line.
     this.night.alpha = Math.min(1, journey.progress * 1.25);
@@ -302,6 +343,7 @@ export class TrainScene extends Container {
       const flame = lively ? 0.08 * Math.sin(t * 9 + glow.seed) : 0;
       glow.sprite.alpha = 0.3 + 0.5 * late + flame;
     }
+    for (const lit of this.windows) lit.alpha = 0.08 + 0.3 * late;
     this.smoke.density = quality.density * (pace ? 1 : 0.35);
     this.smoke.tick(dt * Math.max(pace, state.speed ? 0.4 : 0));
   }

@@ -78,6 +78,27 @@ function bounds({ data, width }, area) {
 
 const raw = (image) => sharp(image.data, { raw: { width: image.width, height: image.height, channels: 4 } });
 
+const TRAIN = JSON.parse(await readFile('src/data/train.json', 'utf8'));
+
+/**
+ * A side-view train car: everything under the wheels (painted shadow or track) is
+ * dropped, and the art is sized so every coupler sits at the same height.
+ */
+async function trainCar(key, image, spec, out) {
+  const fit = image.height / spec.height;
+  const rail = Math.min(image.height, Math.round(spec.rail * fit));
+  for (let i = rail * image.width * 4 + 3; i < image.data.length; i += 4) image.data[i] = 0;
+  const box = bounds(image, { left: 0, top: 0, right: image.width, bottom: rail });
+  if (!box) throw new Error(`${key}: nothing left after removing the background`);
+  const scale = TRAIN.couplerPx / (spec.coupler * fit);
+  await raw(image)
+    .extract(box)
+    .resize({ width: Math.round(box.width * scale) })
+    .png({ palette: true, quality: 92 })
+    .toFile(out);
+  return { file: `${key}.png` };
+}
+
 async function still(key, file, spec) {
   const out = path.join(OUT, `${key}.png`);
   const sidecar = file.replace(EXTENSIONS, '.json');
@@ -88,6 +109,7 @@ async function still(key, file, spec) {
     return { file: `${key}.png`, data: `${key}.json` };
   }
   const image = await keyed(file);
+  if (spec.car) return trainCar(key, image, spec.car, out);
   const box = bounds(image, { left: 0, top: 0, right: image.width, bottom: image.height });
   if (!box) throw new Error(`${file}: nothing left after removing the background`);
   await raw(image)

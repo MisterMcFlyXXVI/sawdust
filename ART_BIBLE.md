@@ -175,10 +175,15 @@ rules (blue laws, animal bans, rival bills) are under `rules` in each campaign.
 
 ## Show train
 
-`src/engine/consist.ts` couples the train from the tier, the lot and the crew.
-Every car has a drawn silhouette. These uploads replace one if present, all
-side views facing right with wheels on the bottom edge, on #FF00FF:
-`sprites/locomotive`, `sprites/tender`, `sprites/flatcar`, `sprites/coach`,
-`sprites/canvas_car`. Without `canvas_car` the angled `rail_car` art is trimmed
-and levelled using `angled` in `src/data/train.json`, so re-check those numbers
-if `rail_car` is replaced.
+`src/engine/consist.ts` couples the train from the tier, the lot and the crew;
+Sandbox couples one of every car. Cars are side views facing right on #FF00FF,
+in `public/assets/sprites/`: `locomotive`, `tender`, `flatcar`, `coach`,
+`canvas_car`, `menagerie_giraffe_car`, `menagerie_lion_car`, `clown_car`,
+`clown_car_alt`. A missing one is drawn as a silhouette.
+
+Each car has two numbers in `src/data/assets.json`, in pixels of a 1512-high
+upload: `rail`, the last row of the wheels (anything below is cut off), and
+`coupler`, the coupler's height above it, which sets the car's size. The art must
+end in couplers at both sides so neighbours meet. Re-measure after replacing a
+file with a differently framed one. Deck, lamp and window positions and the sway
+of each car are in `src/data/train.json`.

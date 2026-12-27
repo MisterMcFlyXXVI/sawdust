@@ -159,17 +159,16 @@ export interface Route {
   events: { id: string; title: string; text: string; options: RouteOption[] }[];
 }
 
-/** How to turn art drawn at an angle into a side view: trim it, then level it. */
-export interface AngledArt {
-  size: number[];
-  shear: number;
-  origin: number[];
-  width: number;
-  keep: number[][];
-}
-
 export interface TrainData {
-  angled: Record<string, AngledArt | undefined>;
+  /** Height of the coupler in generated pixels and in scene units: the shared scale. */
+  couplerPx: number;
+  couplerUnits: number;
+  /** Positions below are [along from the car's left end, up from the rail], in coupler heights. */
+  flatDeck: number;
+  loco: { stack: number[]; headlamp: number[]; cab: number[] };
+  coachWindows: { first: number; pitch: number; count: number; y: number; width: number; height: number };
+  bob: Record<string, number | undefined>;
+  showCars: { asset: string; name: string; tier: number; animal: boolean; with?: string }[];
   freightByTier: number[];
   coachesByTier: number[];
   loads: { type: string; name: string }[];

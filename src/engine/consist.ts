@@ -4,34 +4,48 @@ import type { GameState } from './types';
 
 export interface Car {
   kind: 'loco' | 'tender' | 'flat' | 'coach' | 'box';
-  /** Sprite key to ride on the car; the renderer draws a silhouette if it has no art. */
+  /** Art key: the car itself, or for a flatcar the load riding on it. */
   asset: string | null;
   label: string;
 }
 
-/** Locomotive first. Small outfits haul one wagon; big ones string out a railroad show. */
+/**
+ * Locomotive first. Small outfits haul one wagon; big ones string out a railroad
+ * show. Sandbox couples one of every car so they can all be looked over.
+ */
 export function consist(s: GameState): Car[] {
   const tier = Math.max(1, Math.min(8, s.tier));
+  const all = s.mode === 'sandbox';
   const limit = trainData.freightByTier[tier - 1] ?? 1;
+  const placed = (type: string) => s.structures.filter((p) => p.type === type).length;
 
   const freight: Car[] = [];
   for (const load of trainData.loads) {
-    const placed = s.structures.filter((p) => p.type === load.type).length;
     // Wagons travel one to a flatcar; the rest of a kind stack together.
-    const cars = load.type === 'wagon' ? Math.min(placed, 3) : Math.min(placed, 1);
+    const cars = Math.min(placed(load.type), load.type === 'wagon' ? 3 : 1);
     for (let i = 0; i < cars; i++) freight.push({ kind: 'flat', asset: load.type, label: load.name });
   }
   if (!freight.length) freight.push({ kind: 'flat', asset: 'wagon', label: 'Show Wagon' });
 
-  const hauled = freight.slice(0, limit);
   // The canvas and baggage car joins when the freight overflows, or from Tier 3.
-  const owned = s.structures.filter((p) => p.type === 'rail_car').length;
-  const canvas = Math.min(2, owned + (freight.length > limit || tier >= 3 ? 1 : 0));
-  for (let i = 0; i < canvas; i++) hauled.push({ kind: 'box', asset: 'canvas_car', label: 'Canvas and Baggage' });
+  const canvas = Math.min(2, placed('rail_car') + (all || freight.length > limit || tier >= 3 ? 1 : 0));
+  const baggage: Car[] = Array.from({ length: canvas }, () => ({ kind: 'box', asset: 'canvas_car', label: 'Canvas and Baggage' }));
+
+  const performers: Car[] = trainData.showCars
+    .filter((c) => !(c.animal && s.noAnimals))
+    .filter((c) => all || tier >= c.tier || (c.with !== undefined && placed(c.with) > 0))
+    .map((c) => ({ kind: 'box', asset: c.asset, label: c.name }));
 
   // Crew ride with the freight until the outfit can run a sleeper.
-  const sleepers = s.crew.length ? (trainData.coachesByTier[tier - 1] ?? 0) : 0;
+  const sleepers = Math.max(all ? 1 : 0, s.crew.length ? (trainData.coachesByTier[tier - 1] ?? 0) : 0);
   const coaches: Car[] = Array.from({ length: sleepers }, () => ({ kind: 'coach', asset: 'coach', label: 'Coach' }));
 
-  return [{ kind: 'loco', asset: 'locomotive', label: 'Engine' }, { kind: 'tender', asset: 'tender', label: 'Tender' }, ...hauled, ...coaches];
+  return [
+    { kind: 'loco', asset: 'locomotive', label: 'Engine' },
+    { kind: 'tender', asset: 'tender', label: 'Tender' },
+    ...baggage,
+    ...freight.slice(0, limit),
+    ...performers,
+    ...coaches,
+  ];
 }
