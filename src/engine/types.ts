@@ -67,6 +67,10 @@ export interface Visit {
   brawls: number;
   late: number;
   headline: Headline | null;
+  /** The street parade has marched here. */
+  paraded: boolean;
+  /** After-Show takings since unloading. */
+  after: number;
 }
 
 /** Everything that outlasts a town, a campaign switch or a rebrand. */
@@ -107,6 +111,12 @@ export interface GameState {
   crew: Crew[];
   litter: (GridPoint & { id: number })[];
   show: Show;
+  /** Booked headline performer's id, or empty. */
+  headliner: string;
+  /** The headliner walking the lot; rebuilt, never saved. */
+  star: Crew | null;
+  /** Sell After-Show tickets when the act ends. */
+  afterShow: boolean;
   ruckus: (GridPoint & { timer: number; progress: number }) | null;
   identity: Identity;
   /** Shows played; day 0 is a Monday. */

@@ -12,6 +12,8 @@ const ROOT = 'public/assets';
 const OUT = path.join(ROOT, 'generated');
 const EXTENSIONS = /\.(png|jpe?g|webp)$/i;
 const manifest = JSON.parse(await readFile('src/data/assets.json', 'utf8'));
+/** Crew rigs, then the optional headline performers. */
+const ROLES = [...manifest.rigs, ...JSON.parse(await readFile('src/data/performers.json', 'utf8')).map((p) => p.id)];
 
 /** Finds "sprites/wagon" as wagon.png, wagon.JPEG, wagon.jpg and so on. */
 async function find(base) {
@@ -365,7 +367,43 @@ async function sliceSheet(file, folder, role, rig) {
   return { ...rig, parts: layers.map(({ z, ...layer }) => layer) };
 }
 
-const ACCENTS = { ringmaster: '#9E2B25', sweeper: '#4A3222', rigger: '#1F5C66', canvas_crew: '#D49A2A', bouncer: '#1B2838' };
+const ACCENTS = { ringmaster: '#9E2B25', sweeper: '#4A3222', rigger: '#1F5C66', canvas_crew: '#D49A2A', bouncer: '#1B2838', clown: '#D49A2A', strongman: '#9E2B25', fire_juggler: '#7A2E1D', animal_trainer: '#4A3222', acrobat: '#1F5C66' };
+
+/** What sets each headline performer's stand-in apart from a roustabout's. */
+function costumes(shape, accent) {
+  const skin = '#E6D5B8';
+  const face = shape('M222 150 Q262 124 298 154 Q306 176 318 186 L300 196 Q298 226 264 232 Q222 226 222 150Z', skin);
+  const ball = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#1E1A18" stroke-width="6"/>`;
+  const stripes = (d, fill) => [0, 1, 2].map((i) => `<path d="M${d[0]} ${d[1] + i * 34} h${d[2]}" stroke="${fill}" stroke-width="13"/>`).join('');
+  return {
+    clown: {
+      head: face + shape('M214 148 L262 46 L306 146 Q262 128 214 148Z', '#9E2B25') + ball(262, 46, 15, skin) + ball(316, 184, 13, '#9E2B25'),
+      torso: shape('M196 236 Q256 208 318 236 Q340 300 316 360 L322 398 Q256 420 192 398 L202 356 Q176 296 196 236Z', accent) +
+        shape('M204 236 L226 258 L246 236 L266 260 L286 236 L308 256 L318 232 Q256 206 200 232Z', skin) + ball(262, 290, 11, '#1F5C66') + ball(262, 330, 11, '#1F5C66'),
+    },
+    strongman: {
+      head: face + shape('M224 148 Q232 118 270 122 Q296 128 298 154 Q260 134 224 148Z', '#4A3222') + shape('M268 204 Q290 190 300 202 Q316 188 326 204 Q308 220 298 210 Q284 224 268 204Z', '#1E1A18'),
+      torso: shape('M180 232 Q256 196 336 232 Q340 292 306 338 L314 396 Q256 412 200 394 L206 338 Q172 290 180 232Z', skin) +
+        shape('M214 262 Q256 290 298 262 L314 396 Q256 412 200 394Z', accent) + stripes([214, 296, 86], skin),
+      arm_front: shape('M208 244 Q232 214 258 244 Q280 292 250 318 Q262 346 244 362 Q222 370 222 340 Q196 290 208 244Z', skin),
+    },
+    fire_juggler: {
+      head: face + shape('M220 156 Q216 108 262 112 Q306 114 300 156 Q262 134 220 156Z', '#9E2B25') + shape('M222 140 Q200 160 204 196 L232 160Z', '#9E2B25'),
+      arm_front: shape('M212 242 Q230 218 250 242 Q286 270 322 262 L328 292 Q270 312 236 284 Q214 268 212 242Z', accent) +
+        shape('M316 282 L334 196 L348 200 L332 286Z', '#4A3222') + shape('M340 202 Q310 176 336 148 Q336 168 348 164 Q340 130 366 112 Q362 142 380 156 Q392 190 340 202Z', '#D49A2A'),
+    },
+    animal_trainer: {
+      head: face + shape('M206 150 Q212 92 262 90 Q312 94 312 144 L330 156 Q262 140 194 158Z', skin) + shape('M214 132 Q262 120 308 132 L310 146 Q262 134 212 146Z', '#4A3222'),
+      torso: shape('M208 236 Q256 204 306 236 Q318 290 300 340 L330 420 Q300 410 282 396 Q256 408 230 396 L190 422 L214 338 Q196 286 208 236Z', accent) +
+        shape('M242 222 L262 276 L282 222Z', skin) + shape('M206 330 h104 v18 h-104Z', '#D49A2A'),
+    },
+    acrobat: {
+      head: face + shape('M222 156 Q214 112 262 114 Q304 116 298 152 Q262 130 222 156Z', '#4A3222') + ball(226, 118, 24, '#4A3222'),
+      torso: shape('M218 236 Q256 214 298 236 Q300 290 288 336 L300 384 Q256 396 212 382 L224 336 Q210 290 218 236Z', accent) +
+        shape('M216 366 Q256 380 298 368 L304 390 Q256 406 208 388Z', '#D49A2A') + `<path d="M224 240 Q262 282 294 240" fill="none" stroke="#D49A2A" stroke-width="11"/>`,
+    },
+  };
+}
 
 /** A hatched ink silhouette, used until a role has art. */
 async function silhouette(role, folder, rig) {
@@ -384,6 +422,7 @@ async function silhouette(role, folder, rig) {
       shape('M204 150 Q220 148 226 136 Q232 82 262 82 Q296 82 296 138 Q306 148 320 150 Q262 172 204 150Z', '#1E1A18'),
     arm_front: arm(230, accent),
   };
+  Object.assign(art, costumes(shape, accent)[role] ?? {});
   const size = RIG_MANIFESTS[role]?.roleScale ?? 1;
   for (const [name, body] of Object.entries(art)) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><defs><pattern id="h" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V11" stroke="#1B2838" stroke-width="3" opacity="0.5"/></pattern></defs><g transform="translate(256 ${FEET}) scale(${size}) translate(-256 ${-FEET})">${body}</g></svg>`;
@@ -450,7 +489,7 @@ for (const [key, spec] of Object.entries({ ...manifest.images, ...(await extras(
     console.warn(`Skipping ${key}: ${error.message}`);
   }
 }
-for (const role of manifest.rigs) {
+for (const role of ROLES) {
   try {
     index.rigs[role] = await character(role);
   } catch (error) {

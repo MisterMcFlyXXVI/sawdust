@@ -1,5 +1,5 @@
 /** localStorage persistence with a schema version guard. Anything odd = fresh game. */
-import { acts, campaigns, identityOptions, modes, modifierData, roustabouts, structureTypes, tiers, wardrobe } from '../data';
+import { acts, campaigns, identityOptions, modes, modifierData, performers, roustabouts, structureTypes, tiers, wardrobe } from '../data';
 import { fits } from './grid';
 import { cleanName } from './names';
 import { HISTORY_LENGTH } from './transit';
@@ -19,7 +19,7 @@ export interface Lighting {
 
 interface SaveFile {
   version: number;
-  game: Pick<GameState, 'mode' | 'campaignId' | 'stopIndex' | 'showName' | 'rebrands' | 'tier' | 'cash' | 'reputation' | 'buzz' | 'rigging' | 'canvas' | 'weatherId' | 'structures' | 'nextId' | 'identity' | 'day' | 'noAnimals' | 'rival' | 'infamy' | 'drink' | 'forceSunday' | 'saturation' | 'townShows' | 'town' | 'history' | 'career'> & {
+  game: Pick<GameState, 'mode' | 'campaignId' | 'stopIndex' | 'showName' | 'rebrands' | 'tier' | 'cash' | 'reputation' | 'buzz' | 'rigging' | 'canvas' | 'weatherId' | 'structures' | 'nextId' | 'identity' | 'day' | 'noAnimals' | 'rival' | 'infamy' | 'drink' | 'forceSunday' | 'saturation' | 'townShows' | 'town' | 'history' | 'career' | 'headliner' | 'afterShow'> & {
     actId: string;
     crew: { role: string; zone: { col: number; row: number; radius: number } }[];
   };
@@ -34,12 +34,12 @@ function check(condition: unknown): asserts condition {
 const number = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
 
 export function serialize(state: GameState, lighting: Lighting): string {
-  const { mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId, identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows, town, history, career } = state;
+  const { mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId, identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows, town, history, career, headliner, afterShow } = state;
   const file: SaveFile = {
     version: VERSION,
     game: {
       mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId,
-      identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows, town, history, career,
+      identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows, town, history, career, headliner, afterShow,
       actId: state.show.actId,
       crew: state.crew.map(({ role, zone }) => ({ role, zone })),
     },
@@ -83,6 +83,7 @@ function careerFrom(saved: Partial<Career> | undefined, cash: number): Career {
       thunder: count(v.thunder), favourite: count(v.favourite), house: count(v.house, 1),
       fines: count(v.fines), brawls: count(v.brawls), late: count(v.late),
       headline: headlineFrom(v.headline),
+      paraded: v.paraded === true, after: count(v.after, 1e9),
     },
     best: headlineFrom(saved.best),
     worst: headlineFrom(saved.worst),
@@ -148,6 +149,9 @@ export function deserialize(text: string): { state: GameState; lighting: Lightin
     townShows: number(g.townShows, 0, 100) ? Math.floor(g.townShows) : 0,
     town: typeof g.town === 'string' ? g.town.slice(0, 40) : '',
     history: historyFrom(g.history),
+    // Added after version 3 shipped; older saves have no star and no After-Show.
+    headliner: performers.some((p) => p.id === g.headliner) ? g.headliner : '',
+    afterShow: g.afterShow === true,
     career: careerFrom(g.career, g.cash),
     news: 'Welcome back. The wagons are where you left them.',
   });

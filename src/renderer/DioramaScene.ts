@@ -1,5 +1,6 @@
 /** The 4-layer diorama: ground, world, atmosphere, grading. Reads the game, never rules it. */
 import { Application, Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js';
+import { soundscape } from '../audio/soundscape';
 import { assetManifest } from '../data';
 import type { StructureType } from '../data/types';
 import { covers, LOT, TILE_HEIGHT, toGrid, toWorld, typeOf } from '../engine/grid';
@@ -12,6 +13,7 @@ import type { SkeletalRig } from '../rigs/SkeletalRig';
 import { loadImage, loadIndex, loadRig, type LoadedSprite } from './assetLoader';
 import * as fallback from './fallbackArt';
 import { RigInspector } from './RigInspector';
+import { Parade } from './Parade';
 import { TrainScene } from './TrainScene';
 import { lightingAt, mixColor, withFire } from './lighting';
 import { Emitter } from './particles';
@@ -80,6 +82,11 @@ export class DioramaScene {
   private readonly motes: Emitter;
   private readonly smoke: Emitter;
   private readonly embers: Emitter;
+  private readonly confetti: Emitter;
+  private readonly searchlights: { sprite: Sprite; x: number; phase: number }[] = [];
+  private paraded = 0;
+  private star: (Figure & { id: string; rig: SkeletalRig }) | null = null;
+  private starLoading = '';
   private readonly precipitation: Precipitation;
   private readonly quality = new Quality();
   private frame = 0;
@@ -99,6 +106,7 @@ export class DioramaScene {
   private readonly guests = new Map<number, Figure>();
   private readonly crew = new Map<string, Figure & { rig: SkeletalRig }>();
   private readonly crowd = fallback.crowdArt();
+  private readonly parade = new Parade(this.crowd);
   private readonly ghost = new Sprite();
   private readonly inspector = new RigInspector();
   private readonly train: TrainScene;
@@ -135,7 +143,7 @@ export class DioramaScene {
     // Layer 2: world
     this.actors.sortableChildren = true;
     this.ghost.visible = false;
-    this.worldCamera.addChild(this.shadows, this.actors, this.ghost);
+    this.worldCamera.addChild(this.shadows, this.actors, this.ghost, this.parade);
     this.world.addChild(this.worldCamera);
 
     // Layer 3: atmosphere
@@ -149,13 +157,25 @@ export class DioramaScene {
       this.beams.push({ sprite, lean: -side * 0.3, phase: i * 2.4, side });
       this.airCamera.addChild(sprite);
     }
+    // Grand outfits throw carbon-arc searchlights across the sky.
+    for (const [i, x] of [-390, -150, 150, 390].entries()) {
+      const sprite = new Sprite(arc);
+      sprite.anchor.set(0.5, 0);
+      sprite.scale.set(0.55, 1.6);
+      sprite.blendMode = 'add';
+      sprite.visible = false;
+      sprite.position.set(x, 40);
+      this.searchlights.push({ sprite, x, phase: i * 1.7 });
+      this.airCamera.addChild(sprite);
+    }
     this.fireGlow = this.glowSprite(textures.glow(PALETTE.vermilion), 720);
     this.airCamera.addChild(this.fireGlow, this.lights);
     this.motes = this.createMotes(dot);
     this.smoke = this.createSmoke(dot);
     this.embers = this.createEmbers(this.amber);
     this.precipitation = new Precipitation(dot);
-    this.airCamera.addChild(this.smoke, this.motes, this.embers, this.precipitation);
+    this.confetti = this.createConfetti(dot);
+    this.airCamera.addChild(this.smoke, this.motes, this.embers, this.confetti, this.precipitation);
     this.atmosphere.addChild(this.airCamera);
 
     // Layer 4: grading
@@ -555,6 +575,58 @@ export class DioramaScene {
     });
   }
 
+  private createConfetti(texture: Texture): Emitter {
+    return new Emitter({
+      texture,
+      count: 80,
+      blend: 'normal',
+      tints: [0xd49a2a, 0x9e2b25, 0x1f5c66, 0xe6d5b8],
+      spawn: (p) => {
+        p.life = 2 + Math.random() * 2;
+        p.sprite.position.set(this.fireAt.x + (Math.random() - 0.5) * 420, this.fireAt.y - 140 - Math.random() * 80);
+        p.sprite.scale.set(0.02 + Math.random() * 0.02);
+        p.vx = -20 + Math.random() * 40;
+        p.vy = 30 + Math.random() * 45;
+      },
+      update: (p, t, strength) => {
+        p.sprite.x += Math.sin(p.age * 4 + p.seed * 12) * 0.8;
+        p.sprite.alpha = (1 - t) * strength;
+      },
+    });
+  }
+
+  /** The booked headliner's rig is only loaded once someone is booked. */
+  private syncStar(): void {
+    const state = this.game.state;
+    const member = state.star;
+    const id = member?.role ?? '';
+    if (this.star && this.star.id !== id) {
+      this.star.rig.destroy({ children: true });
+      this.star.shadow.destroy();
+      this.star = null;
+    }
+    if (!member) {
+      this.starLoading = '';
+      return;
+    }
+    if (!this.star) {
+      if (this.starLoading === id) return;
+      this.starLoading = id;
+      void loadRig(id).then((rig) => {
+        if (!rig || this.star || this.actors.destroyed || this.game.state.headliner !== id) return;
+        this.actors.addChild(rig);
+        this.star = { id, node: rig, rig, shadow: this.shadow(28) };
+        this.starLoading = '';
+      });
+      return;
+    }
+    this.stride(this.star, member);
+    const scale = CREW_HEIGHT / (this.star.rig.canvasSize * (430 / 512));
+    this.star.rig.face(member.facingLeft ? -1 : 1, scale);
+    this.star.rig.animation = member.anim;
+    this.star.rig.tick(state.elapsed);
+  }
+
   private drawGrid(): void {
     for (let i = 0; i <= LOT; i++) {
       for (const [a, b] of [[toWorld(i, 0), toWorld(i, LOT)], [toWorld(0, i), toWorld(LOT, i)]] as const) {
@@ -688,12 +760,19 @@ export class DioramaScene {
     this.train.visible = onTheLine;
     if (journey && onTheLine) {
       this.train.tick(dt, journey, this.game.state, !journey.halted, this.quality);
+      soundscape(this.game, t, false, false);
       return;
     }
     this.inspector.update(this.game.inspect, dt, this.app.screen.width, this.app.screen.height, this.game.state.identity);
     this.changeClothes();
     this.syncBuildings();
     this.syncPeople(t);
+    this.syncStar();
+    if (this.game.parades !== this.paraded) {
+      this.paraded = this.game.parades;
+      this.parade.start(this.game.state.tier);
+    }
+    this.parade.tick(dt * this.game.state.speed);
     this.drawMarkers(t);
     this.laySoil();
     this.syncTrophies();
@@ -747,6 +826,18 @@ export class DioramaScene {
     this.wash.alpha = light.washAlpha;
 
     this.embers.strength = fire;
+    // Tier 7 and 8: sweeping beams, and paper bits over a thunderous house.
+    const grand = state.tier >= 7 && this.quality.level > 0;
+    const lively = this.parade.marching || state.show.phase === 'performing';
+    for (const light_ of this.searchlights) {
+      light_.sprite.visible = grand;
+      light_.sprite.rotation = Math.PI + sway(t * (lively ? 0.75 : 0.4), 1.3, light_.phase);
+      light_.sprite.alpha = (0.12 + light.beams * 0.45) * (lively ? 1 : 0.65) * (1 - fire);
+    }
+    this.confetti.strength = state.tier >= 7 && state.show.phase === 'doors' && state.show.timer > 26 && state.show.lastApplause === 'thunderous' ? 1 : 0;
+    this.confetti.density = this.quality.density;
+    this.confetti.tick(dt);
+    soundscape(this.game, t, this.parade.marching, ['rain', 'snow', 'sand', 'mud'].includes(skyOf(state)));
     this.precipitation.set(fire > 0.05 ? null : conditionOf(state).sky);
     for (const emitter of [this.motes, this.smoke, this.embers, this.precipitation]) emitter.density = this.quality.density;
     this.grain.visible = this.quality.level > 0;

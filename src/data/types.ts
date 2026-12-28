@@ -88,6 +88,24 @@ export interface Tier {
   prologueEvent?: string;
 }
 
+export interface Performer {
+  /** Also the rig folder under public/assets/rigs/. */
+  id: string;
+  name: string;
+  /** Booking below this tier drains reputation. */
+  tier: number;
+  fee: number;
+  wagePerMinute: number;
+  tags: string[];
+  /** Percentage of the usual crowd. */
+  crowdPct: number;
+  /** Added to readiness. */
+  readiness: number;
+  /** Extra reputation from a thunderous house. */
+  prestige: number;
+  perk: string;
+}
+
 export interface Act {
   id: string;
   name: string;

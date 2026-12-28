@@ -776,3 +776,19 @@ fieldset legend,
 .locked {
   opacity: 0.6;
 }
+
+.warn {
+  color: var(--vermilion);
+  font-weight: 600;
+}
+
+.row.volume input {
+  flex: 1;
+  min-width: 120px;
+  min-height: 44px;
+  accent-color: var(--teal);
+}
+
+.row.wide select {
+  flex: 1 1 100%;
+}

@@ -136,6 +136,7 @@ export function arrive(s: GameState, j: Journey): void {
   s.guests = [];
   s.litter = [];
   s.ruckus = null;
+  s.star = null;
   s.crew = s.crew.map((c) => crewMember(c.role, [c.zone.col, c.zone.row, c.zone.radius]));
   s.show.phase = 'doors';
   s.show.timer = DOORS_SECONDS;

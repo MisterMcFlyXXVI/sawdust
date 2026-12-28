@@ -203,3 +203,18 @@ a tall parchment with no lettering, since towns and track are drawn over it.
 Stops, ordinances, tastes and ribbons are in `src/data/campaigns/`; ribbon rules
 in `src/data/ribbons.json` and `src/engine/tour.ts`; trophies in
 `src/data/trophies.json`.
+
+## Headline performers
+
+Optional 3x2 sheets, same layout and magenta background as the crew sheets:
+
+`public/assets/rigs/{acrobat,strongman,fire_juggler,clown,animal_trainer}/sheet.{png,jpg,jpeg}`
+
+Until a sheet is uploaded the role wears a hatched stand-in. Joints start from
+a general manifest in `src/rigs/manifests.json` and want tuning per sheet.
+
+## Sound
+
+All sound is worked out in code (`src/audio/samples.ts`); there are no audio
+files. The calliope waltz is original. Blue laws silence it on Sundays.
+

@@ -1,0 +1,7 @@
+[
+  {"id": "clown", "name": "Clown", "tier": 2, "fee": 30, "wagePerMinute": 1.2, "tags": ["patter"], "crowdPct": 106, "readiness": 8, "prestige": 0.5, "perk": "Covers a slow change-over: steadier show."},
+  {"id": "strongman", "name": "Strongman", "tier": 3, "fee": 60, "wagePerMinute": 1.8, "tags": ["oddity"], "crowdPct": 108, "readiness": 5, "prestige": 1, "perk": "Hauls guy lines between lifts."},
+  {"id": "fire_juggler", "name": "Fire Juggler", "tier": 4, "fee": 90, "wagePerMinute": 2.4, "tags": ["loud"], "crowdPct": 114, "readiness": -5, "prestige": 1, "perk": "Draws hard after dark, and needs a fire watch."},
+  {"id": "animal_trainer", "name": "Animal Trainer", "tier": 5, "fee": 150, "wagePerMinute": 3, "tags": ["animal"], "crowdPct": 116, "readiness": 0, "prestige": 1.5, "perk": "A name on every bill, where animals are allowed."},
+  {"id": "acrobat", "name": "Acrobat", "tier": 6, "fee": 220, "wagePerMinute": 3.6, "tags": ["aerial"], "crowdPct": 118, "readiness": -3, "prestige": 2, "perk": "The finest draw of all, and particular about rigging."}
+]

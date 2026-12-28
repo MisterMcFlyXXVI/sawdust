@@ -1,4 +1,5 @@
-import { acts, roustabouts } from '../../data';
+import { acts, performers, roustabouts } from '../../data';
+import { starAboveTier, starBarred, starDrain, starOf } from '../../engine/performers';
 import { actBanned, actRisksFine } from '../../engine/modifiers';
 import { READY, readiness } from '../../engine/simulationTick';
 import { Meter } from '../Meter';
@@ -13,6 +14,8 @@ export function CrewDrawer({ onPatrol }: { onPatrol: () => void }) {
   const member = state.crew.find((c) => c.role === game.selectedRole);
   const info = roustabouts.find((r) => r.id === game.selectedRole);
   const show = state.show;
+  const star = starOf(state);
+  const act = acts.find((a) => a.id === show.actId);
   const phase = show.phase === 'doors' ? 'Doors open' : show.phase === 'late' ? 'Running late' : 'Performing';
 
   return (
@@ -62,6 +65,25 @@ export function CrewDrawer({ onPatrol }: { onPatrol: () => void }) {
           ))}
         </select>
       </label>
+      {act && act.tier > state.tier && <p className="warn">This act is above your tier: each performance will cost reputation.</p>}
+      <label className="row wide">
+        <span>Headline performer</span>
+        <select value={state.headliner} onChange={(event) => game.book(event.target.value)}>
+          <option value="">No headliner</option>
+          {performers.map((p) => (
+            <option key={p.id} value={p.id} disabled={p.id !== state.headliner && state.mode !== 'sandbox' && state.cash < p.fee}>
+              {p.name}, Tier {p.tier}, ${p.fee}{starAboveTier(state, p.id) ? ' (drain)' : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      {star && (
+        <p>
+          {star.perk} {money(star.wagePerMinute)} a minute. Crowd +{star.crowdPct - 100}%, readiness {star.readiness < 0 ? '' : '+'}{star.readiness}, reputation +{star.prestige} on a thunderous house.
+          {starBarred(state) && ' Sits out here: no animals.'}
+        </p>
+      )}
+      {star && starAboveTier(state) && <p className="warn">Reputation drain: the {star.name.toLowerCase()} is above your tier and costs {starDrain(state)} reputation every show.</p>}
       <p>
         {phase}, {Math.max(0, Math.ceil(show.timer))}s.
         {show.lastApplause && ` Last applause: ${show.lastApplause}.`} Acts land best at your tier or one below.

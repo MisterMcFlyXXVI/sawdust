@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { prefs, setPrefs } from '../../audio/sound';
+import { paradeBuzz, paradeFee, paradeRank, paradeReady } from '../../engine/spectacle';
 import { campaigns, modes, tiers } from '../../data';
 import { campaignOf } from '../../engine/modifiers';
 import { canStrike } from '../../engine/transit';
 import { stopOf } from '../../engine/tour';
-import { useGame } from '../useGame';
+import { money, useGame } from '../useGame';
 
 export function ShowDrawer() {
   const game = useGame();
@@ -75,6 +77,46 @@ export function ShowDrawer() {
           </div>
         </>
       )}
+      {state.mode !== 'winter_quarters' && (
+        <div className="row">
+          <span>
+            {!paradeRank(state)
+              ? 'The Grand Street Parade needs Tier 3 on tour, or Tier 5.'
+              : paradeReady(state)
+                ? `Grand Street Parade: ${paradeBuzz(state)} buzz, once a town.`
+                : 'The parade has marched here.'}
+          </span>
+          <button type="button" disabled={!paradeReady(state) || (state.mode !== 'sandbox' && state.cash < paradeFee(state))} onClick={() => game.callParade()}>
+            Parade {money(paradeFee(state))}
+          </button>
+        </div>
+      )}
+      <div className="row">
+        <span>Sound. If all is silent, check the ring switch.</span>
+        <button
+          type="button"
+          aria-pressed={!prefs.muted}
+          onClick={() => {
+            setPrefs({ muted: !prefs.muted });
+            game.emit();
+          }}
+        >
+          {prefs.muted ? 'Sound Off' : 'Sound On'}
+        </button>
+      </div>
+      <label className="row volume">
+        <span>Volume</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(prefs.volume * 100)}
+          onChange={(event) => {
+            setPrefs({ volume: Number(event.target.value) / 100 });
+            game.emit();
+          }}
+        />
+      </label>
       <div className="row">
         <span>The fire, the scandal and a new face. Nothing is lost until you open the new show.</span>
         <button type="button" onClick={() => game.openStory('prologue')}>

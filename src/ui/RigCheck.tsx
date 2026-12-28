@@ -1,4 +1,4 @@
-import { roustabouts } from '../data';
+import { performers, roustabouts } from '../data';
 import { useGame } from './useGame';
 
 /** Controls for the calibration view; the figure itself is drawn on the lot. */
@@ -11,7 +11,7 @@ export function RigCheck() {
   return (
     <div className="placard rigcheck">
       <div className="chips">
-        {roustabouts.map((r) => (
+        {[...roustabouts, ...performers].map((r) => (
           <button key={r.id} type="button" aria-pressed={inspect.role === r.id} onClick={() => set({ role: r.id })}>
             {r.name}
           </button>

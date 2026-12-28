@@ -3,6 +3,9 @@ import { acts, roustabouts, tiers } from '../data';
 import { distance, GATE, isFree, LOT, typeOf } from './grid';
 import { beside, findPath, near } from './pathfinding';
 import { actBanned, actDraw, actRisksFine, conditionOf, crowdFactor, brewPerMinute, earlyTier, fineFor, nextDay, paceOf, stallDemand, weatherOf } from './modifiers';
+import { starDrain, starLiked, starOf, starOn } from './performers';
+import { afterShowOpen, afterShowTake } from './spectacle';
+import { crewMember } from './state';
 import { has, headline, houseShare, ordinancesOf, stopOf } from './tour';
 import type { Crew, GameState, GridPoint, Guest, Placed, Walker } from './types';
 
@@ -27,8 +30,12 @@ export function stallBonus(s: GameState, stall: Placed): number {
 
 export function readiness(s: GameState): number {
   const caller = s.crew.some((c) => c.role === 'ringmaster') ? 8 : 0;
-  return clamp((s.rigging + s.canvas) / 2 + caller);
+  return clamp((s.rigging + s.canvas) / 2 + caller + (starOn(s)?.readiness ?? 0));
 }
+
+/** The whole payroll per minute, before any Winter Quarters or trophy discount. */
+export const wagesOf = (s: GameState) =>
+  s.crew.reduce((n, c) => n + (roustabouts.find((r) => r.id === c.role)?.wagePerMinute ?? 0), starOf(s)?.wagePerMinute ?? 0);
 
 export function walk(walker: Walker, dt: number, speed: number): boolean {
   let budget = speed * dt;
@@ -192,11 +199,28 @@ function playAct(s: GameState): void {
   if (good) s.cash += audience * 0.25 * draw;
   // A beloved old act still pleases, even from an outfit that has outgrown it.
   if (favourite && readiness(s) >= READY && act.tier <= s.tier) visit.favourite += 1;
+  const star = starOn(s);
+  const drain = star ? starDrain(s) : 0;
+  if (star) {
+    if (drain) s.reputation = clamp(s.reputation - drain);
+    else if (good) {
+      s.reputation = clamp(s.reputation + star.prestige);
+      if (starLiked(s)) s.cash += audience * 0.1;
+    }
+  }
+  // The After-Show sells to whoever will stay for more; Sunday law sends them home.
+  if (s.afterShow && afterShowOpen(s) && !actRisksFine(s, act)) {
+    const take = afterShowTake(s, audience, good, tierOf(s).ticketPrice);
+    s.cash += take;
+    visit.after += take;
+    if (!good && take > 0) s.reputation = clamp(s.reputation - 0.5);
+  }
   s.news = good ? `${act.name}: thunderous applause!` : `${act.name}: lukewarm applause.`;
   if (good) {
     visit.thunder += 1;
     headline(s, `${act.name.toUpperCase()} BRINGS DOWN THE HOUSE`, audience * draw);
   } else headline(s, `FOLKS YAWN AT THE ${act.name.toUpperCase()}`, -audience / 2);
+  if (drain) s.news = `The ${star!.name.toLowerCase()} is too grand for this outfit. Folks feel oversold.`;
   if (actRisksFine(s, act) && Math.random() < 0.7) {
     if (s.mode === 'sandbox') {
       s.news = 'Sunday law! The constable would have fined you.';
@@ -315,12 +339,26 @@ function stepRuckus(s: GameState, dt: number): void {
   }
 }
 
+/** The headliner strolls by the big top and takes the ring when the show is on. */
+function stepStar(s: GameState, dt: number): void {
+  const info = starOf(s);
+  if (!info) {
+    s.star = null;
+    return;
+  }
+  if (s.star?.role !== info.id) s.star = crewMember(info.id, [5, 6, 2]);
+  const star = s.star;
+  const tent = bigTop(s);
+  if (tent && starOn(s) && s.show.phase === 'performing' && s.mode !== 'winter_quarters') attend(s, star, dt, beside(tent));
+  else patrol(s, star, dt);
+}
+
 /** Advances the game by `dt` seconds (already scaled by the speed control). */
 export function simulationTick(s: GameState, dt: number): void {
   if (dt <= 0) return;
   s.elapsed += dt;
 
-  const wages = s.crew.reduce((n, c) => n + (roustabouts.find((r) => r.id === c.role)?.wagePerMinute ?? 0), 0);
+  const wages = wagesOf(s);
   if (s.mode !== 'sandbox') {
     s.cash = Math.max(0, s.cash - (wages / 60) * (s.mode === 'winter_quarters' ? 0.5 : 1) * (has(s, 'golden_spike') ? 0.9 : 1) * dt - ((oilPerMinute(s) + (s.mode === 'winter_quarters' ? 0 : brewPerMinute(s))) / 60) * dt);
   }
@@ -335,4 +373,5 @@ export function simulationTick(s: GameState, dt: number): void {
   }
   else s.career.seasonClock += dt;
   stepCrew(s, dt);
+  stepStar(s, dt);
 }

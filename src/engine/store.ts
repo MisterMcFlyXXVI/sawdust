@@ -1,5 +1,7 @@
 /** Holds the live game and every player action. The HUD subscribes; the renderer reads. */
-import { campaigns, modifierData, roustabouts, tiers } from '../data';
+import { campaigns, modifierData, performers, roustabouts, tiers } from '../data';
+import { cue } from '../audio/sound';
+import { paradeBuzz, paradeFee, paradeReady } from './spectacle';
 import { covers, fits, GATE, typeOf } from './grid';
 import { beside, findPath } from './pathfinding';
 import { DOORS_SECONDS, simulationTick, walk } from './simulationTick';
@@ -8,7 +10,6 @@ import { crewMember, newGame } from './state';
 import { isSunday, rollWeather, townFee } from './modifiers';
 import { endlessOpen, newVisit, stopOf } from './tour';
 import { cleanName } from './names';
-import { cue } from './cues';
 import { arrive, canStrike, choose, planJourney, rollJourney, type Journey } from './transit';
 import type { GameState, GridPoint, Identity, Placed } from './types';
 
@@ -300,6 +301,44 @@ export class GameStore {
     this.change(() => (this.state.show.actId = actId));
   }
 
+  // ---------- headliner and spectacle ----------
+  /** One star at a time; the signing fee is paid on booking. Empty releases them. */
+  book(id: string) {
+    const s = this.state;
+    if (id === s.headliner) return;
+    const star = performers.find((p) => p.id === id);
+    this.change(() => {
+      if (star && !this.spend(star.fee)) {
+        s.news = `The ${star.name.toLowerCase()} wants the signing fee up front.`;
+        return;
+      }
+      s.headliner = star?.id ?? '';
+      s.star = null;
+      s.news = star ? `The ${star.name.toLowerCase()} joins the bill.` : 'The headliner moves on.';
+    });
+  }
+
+  setAfterShow(on: boolean) {
+    this.change(() => (this.state.afterShow = on));
+  }
+
+  /** Counts parades, so the renderer knows to march one. */
+  parades = 0;
+
+  /** Once per town. */
+  callParade(): boolean {
+    const s = this.state;
+    if (this.transit || this.story || !paradeReady(s) || !this.spend(paradeFee(s))) return false;
+    this.change(() => {
+      s.career.visit.paraded = true;
+      s.buzz = Math.min(100, s.buzz + paradeBuzz(s));
+      s.news = 'The Grand Street Parade rolls through town!';
+      this.parades += 1;
+    });
+    cue('parade');
+    return true;
+  }
+
   // ---------- outfit ----------
   canAdvance(): boolean {
     const next = tiers[this.state.tier];
@@ -454,6 +493,7 @@ export class GameStore {
   private unload(journey: Journey) {
     arrive(this.state, journey);
     this.unloads += 1;
+    cue('whistle');
     this.save();
     this.emit();
   }
@@ -472,7 +512,10 @@ export class GameStore {
   }
 
   openGates() {
-    if (this.transit?.phase === 'arrived') this.change(() => (this.transit = null));
+    if (this.transit?.phase !== 'arrived') return;
+    this.change(() => (this.transit = null));
+    // A show of rank marches into town without being asked, if it can pay.
+    this.callParade();
   }
 
   // ---------- story and rebrand ----------

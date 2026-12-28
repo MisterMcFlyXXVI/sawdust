@@ -1,6 +1,7 @@
 /** Every campaign and town rule in one place. Pure: reads the game, changes nothing. */
 import { modifierData, tiers } from '../data';
 import { campaignOf, has, newVisit, ordinancesOf, seasonOf, stopOf } from './tour';
+import { starCrowd } from './performers';
 export { campaignOf };
 import type { Act, Condition, Weather } from '../data/types';
 import { typeOf } from './grid';
@@ -45,7 +46,7 @@ export function crowdFactor(s: GameState): number {
   const rival = s.rival ? (earlyTier(s) ? 0.85 : 0.75) : 1;
   const press = 1 - s.infamy / (earlyTier(s) ? 400 : 250);
   const wornOut = free(s) ? 1 : 1 - Math.max(0, s.saturation - 60) / 100;
-  return ordinances * (weatherOf(s).crowdPct / 100) * rival * press * wornOut;
+  return ordinances * (weatherOf(s).crowdPct / 100) * rival * press * wornOut * starCrowd(s);
 }
 
 /** How many different stalls and shows earn besides the gate. */

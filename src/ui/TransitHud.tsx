@@ -1,5 +1,5 @@
 import { consist } from '../engine/consist';
-import { cue } from '../engine/cues';
+import { cue } from '../audio/sound';
 import { notices, weatherOf } from '../engine/modifiers';
 import { canChoose, eventOf, optionCost } from '../engine/transit';
 import { ribbonName, stopOf, trophiesWon } from '../engine/tour';

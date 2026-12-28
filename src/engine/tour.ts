@@ -16,7 +16,7 @@ export const stopOf = (s: GameState): Stop => campaignOf(s).stops[s.stopIndex] ?
 export const ordinancesOf = (s: GameState): Ordinance[] => [stopOf(s).ordinance];
 export const paletteOf = (s: GameState): Palette => stopOf(s).palette ?? campaignOf(s).palette;
 
-export const newVisit = (cash: number): Visit => ({ cash, thunder: 0, favourite: 0, house: 0, fines: 0, brawls: 0, late: 0, headline: null });
+export const newVisit = (cash: number): Visit => ({ cash, thunder: 0, favourite: 0, house: 0, fines: 0, brawls: 0, late: 0, headline: null, paraded: false, after: 0 });
 export const newCareer = (cash = 0): Career => ({ played: [], ribbons: [], toursDone: [], endless: false, positions: {}, visit: newVisit(cash), best: null, worst: null, seasonClock: 0 });
 
 export const stopKey = (s: GameState, stop = stopOf(s)) => `${s.campaignId}:${stop.id}`;

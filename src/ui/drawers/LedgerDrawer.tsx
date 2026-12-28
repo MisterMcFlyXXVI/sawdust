@@ -1,8 +1,9 @@
-import { modifierData, roustabouts, tiers } from '../../data';
+import { modifierData, tiers } from '../../data';
 import { brewPerMinute, conditionOf, DAYS, drinkSuits, notices, townFee, townPressure, weatherOf } from '../../engine/modifiers';
 import { ordinancesOf, seasonOf } from '../../engine/tour';
 import { Scrapbook } from '../Scrapbook';
-import { oilPerMinute, readiness, tierOf } from '../../engine/simulationTick';
+import { AFTERSHOW_TIER, afterShowOpen, ribbonDraw } from '../../engine/spectacle';
+import { oilPerMinute, readiness, tierOf, wagesOf } from '../../engine/simulationTick';
 import { canStrike, townName } from '../../engine/transit';
 import { EDITOR_FEE, PASTE_OVER_FEE } from '../../engine/store';
 import { Meter } from '../Meter';
@@ -12,7 +13,7 @@ export function LedgerDrawer() {
   const game = useGame();
   const { state } = game;
   const next = tiers[state.tier];
-  const wages = roustabouts.filter((r) => game.isHired(r.id)).reduce((n, r) => n + r.wagePerMinute, 0) * (state.mode === 'winter_quarters' ? 0.5 : 1);
+  const wages = wagesOf(state) * (state.mode === 'winter_quarters' ? 0.5 : 1);
 
   const free = state.mode === 'sandbox';
   const inForce = notices(state);
@@ -49,6 +50,18 @@ export function LedgerDrawer() {
       <p>
         Ticket {money(tierOf(state).ticketPrice)}. Wages {money(wages)} lamp oil {money(oilPerMinute(state))} and coal or ice {money(brewPerMinute(state))} a minute. {state.guests.length} guests on the lot.
       </p>
+      {state.mode !== 'winter_quarters' && (
+        <div className="row">
+          <span>
+            {afterShowOpen(state)
+              ? `After-Show at half price. Blue Ribbons add ${ribbonDraw(state)}%. ${money(state.career.visit.after)} taken here. A dull act costs a little reputation.`
+              : `After-Show tickets open at Tier ${AFTERSHOW_TIER}.`}
+          </span>
+          <button type="button" aria-pressed={state.afterShow} disabled={!afterShowOpen(state)} onClick={() => game.setAfterShow(!state.afterShow)}>
+            {state.afterShow ? 'After-Show On' : 'Sell After-Show'}
+          </button>
+        </div>
+      )}
       {inForce.map((n) => (
         <p key={n.id}>
           <b>{n.label}:</b> {n.detail}
