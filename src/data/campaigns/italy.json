@@ -1,17 +1,46 @@
 {
   "id": "italy",
   "title": "Italy",
-  "years": [1871,1919],
-  "palette": {"primary":"#B4542E","secondary":"#2F4F3A","accent":"#C4892C","paper":"#DDD3BC","glow":"#FFB347"},
-  "rules": {"blueLaws": false, "noAnimalsChance": 0.08, "rivalChance": 0.25},
+  "years": [
+    1871,
+    1919
+  ],
+  "palette": {
+    "primary": "#B4542E",
+    "secondary": "#2F4F3A",
+    "accent": "#C4892C",
+    "paper": "#DDD3BC",
+    "glow": "#FFB347"
+  },
+  "rules": {
+    "blueLaws": false,
+    "noAnimalsChance": 0.08,
+    "rivalChance": 0.25
+  },
+  "assetKeys": {
+    "bigTop": "big_top",
+    "wagon": "wagon",
+    "booth": "booth_ticket",
+    "banner": "midway_banner"
+  },
+  "acts": [
+    "The Hill Towns",
+    "The Coast"
+  ],
   "ordinances": [
-    {"id":"feast_day","name":"Feast Day Custom","summary":"Holiday crowds, with a parish share.","ticketTaxPct":6,"crowdPct":110}
+    {"id": "feast_day", "name": "Feast Day Custom", "summary": "Holiday crowds, with a parish share.", "ticketTaxPct": 6, "crowdPct": 110}
   ],
   "weather": [
-    {"id":"sun","name":"High Sun","weight":6,"crowdPct":105,"wearPct":100,"condition":"heat"},
-    {"id":"scirocco","name":"Scirocco","weight":2,"crowdPct":80,"wearPct":150,"condition":"sand"},
-    {"id":"festival","name":"Festival Night","weight":2,"crowdPct":130,"wearPct":100,"condition":"balmy"}
+    {"id": "sun", "name": "High Sun", "weight": 6, "crowdPct": 105, "wearPct": 100, "condition": "heat"},
+    {"id": "scirocco", "name": "Scirocco", "weight": 2, "crowdPct": 80, "wearPct": 150, "condition": "sand"},
+    {"id": "festival", "name": "Festival Night", "weight": 2, "crowdPct": 130, "wearPct": 100, "condition": "balmy"}
   ],
-  "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
-  "stops": []
+  "stops": [
+    {"order": 1, "id": "san_lorenzo", "name": "San Lorenzo", "act": 1, "date": "May 1875", "line": "Alta Italia", "ground": "dirt", "weather": {"sun": 6, "festival": 2}, "ordinance": {"id": "feast_day", "name": "Feast Day Custom", "summary": "Holiday crowds, with a parish share.", "ticketTaxPct": 6, "crowdPct": 110}, "likes": ["patter"], "ribbons": ["clean_run", "paying", "favourite"], "palette": {"primary": "#B4542E", "secondary": "#2F4F3A", "accent": "#C4892C", "paper": "#DDD3BC", "glow": "#FFB347"}},
+    {"order": 2, "id": "montebello", "name": "Montebello", "act": 1, "date": "June 1875", "line": "Roman Railway", "ground": "cobble", "weather": {"sun": 6, "festival": 2}, "ordinance": {"id": "piazza", "name": "Piazza Rent", "summary": "The square is let by the day.", "ticketTaxPct": 8, "crowdPct": 105}, "likes": ["loud"], "ribbons": ["packed", "spotless", "ovation"], "palette": {"primary": "#B4542E", "secondary": "#2F4F3A", "accent": "#C4892C", "paper": "#DDD3BC", "glow": "#FFB347"}},
+    {"order": 3, "id": "castelverde", "name": "Castelverde", "act": 1, "date": "July 1875", "line": "Meridionale", "ground": "dirt", "weather": {"sun": 5, "scirocco": 3}, "ordinance": {"id": "feast_day", "name": "Feast Day Custom", "summary": "Holiday crowds, with a parish share.", "ticketTaxPct": 6, "crowdPct": 110}, "likes": ["animal"], "ribbons": ["good_press", "shipshape", "paying"], "palette": {"primary": "#B4542E", "secondary": "#2F4F3A", "accent": "#C4892C", "paper": "#DDD3BC", "glow": "#FFB347"}},
+    {"order": 4, "id": "porto_ombra", "name": "Porto Ombra", "act": 2, "date": "August 1875", "line": "Calabro-Sicula", "ground": "cobble", "weather": {"sun": 4, "scirocco": 4}, "ordinance": {"id": "customs_shed", "name": "Customs Shed Levy", "summary": "The port collects on all that is unloaded.", "ticketTaxPct": 10, "crowdPct": 100}, "likes": ["oddity"], "ribbons": ["clean_run", "favourite", "shipshape"], "palette": {"primary": "#B4542E", "secondary": "#2F4F3A", "accent": "#C4892C", "paper": "#DDD3BC", "glow": "#FFB347"}},
+    {"order": 5, "id": "villanova", "name": "Villanova", "act": 2, "date": "September 1875", "line": "Adriatic Line", "ground": "mud", "weather": {"festival": 3, "sun": 3}, "ordinance": {"id": "feast_day", "name": "Feast Day Custom", "summary": "Holiday crowds, with a parish share.", "ticketTaxPct": 6, "crowdPct": 110}, "likes": ["aerial"], "ribbons": ["ovation", "beat_parade", "paying"], "palette": {"primary": "#B4542E", "secondary": "#2F4F3A", "accent": "#C4892C", "paper": "#DDD3BC", "glow": "#FFB347"}},
+    {"order": 6, "id": "rocca_alta", "name": "Rocca Alta", "act": 2, "date": "October 1875", "line": "Sardinian Railway", "ground": "cobble", "weather": {"festival": 5, "sun": 2}, "ordinance": {"id": "festa", "name": "Grand Festa", "summary": "The whole province comes down.", "ticketTaxPct": 9, "crowdPct": 125}, "likes": ["aerial", "loud"], "ribbons": ["packed", "beat_parade", "good_press"], "palette": {"primary": "#B4542E", "secondary": "#2F4F3A", "accent": "#C4892C", "paper": "#DDD3BC", "glow": "#FFB347"}}
+  ]
 }

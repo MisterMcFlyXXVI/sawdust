@@ -1,25 +1,47 @@
 {
   "id": "world_tour",
   "title": "World Tour",
-  "years": [1871,1919],
-  "palette": {"primary":"#A04A2A","secondary":"#1F5C66","accent":"#D49A2A","paper":"#F0E4CC","glow":"#FFB347"},
-  "rules": {"blueLaws": true, "noAnimalsChance": 0.2, "rivalChance": 0.3},
+  "years": [
+    1871,
+    1919
+  ],
+  "palette": {
+    "primary": "#A04A2A",
+    "secondary": "#1F5C66",
+    "accent": "#D49A2A",
+    "paper": "#F0E4CC",
+    "glow": "#FFB347"
+  },
+  "rules": {
+    "blueLaws": true,
+    "noAnimalsChance": 0.2,
+    "rivalChance": 0.3
+  },
+  "assetKeys": {
+    "bigTop": "big_top",
+    "wagon": "wagon",
+    "booth": "booth_ticket",
+    "banner": "midway_banner"
+  },
+  "acts": [
+    "Southern Seas",
+    "Eastern Ports"
+  ],
   "ordinances": [
-    {"id":"customs","name":"Port Customs Duty","summary":"Each port takes its share.","ticketTaxPct":12,"crowdPct":100}
+    {"id": "customs", "name": "Port Customs Duty", "summary": "Each port takes its share.", "ticketTaxPct": 12, "crowdPct": 100}
   ],
   "weather": [
-    {"id":"fair","name":"Fair","weight":5,"crowdPct":100,"wearPct":100,"condition":"fair"},
-    {"id":"rains","name":"Seasonal Rains","weight":2,"crowdPct":70,"wearPct":150,"condition":"mud"},
-    {"id":"heat","name":"Great Heat","weight":2,"crowdPct":85,"wearPct":130,"condition":"heat"},
-    {"id":"sandstorm","name":"Sandstorm","weight":1,"crowdPct":65,"wearPct":170,"condition":"sand"}
+    {"id": "fair", "name": "Fair", "weight": 5, "crowdPct": 100, "wearPct": 100, "condition": "fair"},
+    {"id": "rains", "name": "Seasonal Rains", "weight": 2, "crowdPct": 70, "wearPct": 150, "condition": "mud"},
+    {"id": "heat", "name": "Great Heat", "weight": 2, "crowdPct": 85, "wearPct": 130, "condition": "heat"},
+    {"id": "sandstorm", "name": "Sandstorm", "weight": 1, "crowdPct": 65, "wearPct": 170, "condition": "sand"}
   ],
-  "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
   "stops": [
-    {"order":1,"id":"argentina","name":"Argentina","palette":{"primary":"#2F5F8A","secondary":"#8A3B2A","accent":"#D49A2A","paper":"#EDE6D2","glow":"#FFB347"}},
-    {"order":2,"id":"brazil","name":"Brazil","palette":{"primary":"#2E6B45","secondary":"#1F5C66","accent":"#D4A62A","paper":"#F0E4CC","glow":"#FFB347"}},
-    {"order":3,"id":"south_africa","name":"South Africa","palette":{"primary":"#9A4A22","secondary":"#2F4A38","accent":"#C8902D","paper":"#E6D5B8","glow":"#FFB347"}},
-    {"order":4,"id":"egypt","name":"Egypt","palette":{"primary":"#1F5C66","secondary":"#8C5A1F","accent":"#D4AF5A","paper":"#EADFC0","glow":"#FFB347"}},
-    {"order":5,"id":"india","name":"India","palette":{"primary":"#A8323E","secondary":"#5B2A5E","accent":"#D98A2A","paper":"#F0E4CC","glow":"#FFB347"}},
-    {"order":6,"id":"japan","name":"Japan","palette":{"primary":"#9E2B25","secondary":"#23395B","accent":"#B8914A","paper":"#EDE8DA","glow":"#FFB347"}}
+    {"order": 1, "id": "argentina", "name": "Argentina", "act": 1, "date": "March 1896", "line": "Buenos Aires Great Southern", "ground": "dirt", "weather": {"fair": 5, "rains": 2}, "ordinance": {"id": "customs", "name": "Port Customs Duty", "summary": "Each port takes its share.", "ticketTaxPct": 12, "crowdPct": 100}, "likes": ["animal"], "ribbons": ["paying", "ovation", "clean_run"], "palette": {"primary": "#2F5F8A", "secondary": "#8A3B2A", "accent": "#D49A2A", "paper": "#EDE6D2", "glow": "#FFB347"}},
+    {"order": 2, "id": "brazil", "name": "Brazil", "act": 1, "date": "July 1896", "line": "Sao Paulo Railway", "ground": "mud", "weather": {"rains": 4, "heat": 3}, "ordinance": {"id": "carnival", "name": "Carnival Permit", "summary": "Great crowds, and a great fee.", "ticketTaxPct": 14, "crowdPct": 118}, "likes": ["loud"], "ribbons": ["packed", "spotless", "favourite"], "palette": {"primary": "#2E6B45", "secondary": "#1F5C66", "accent": "#D4A62A", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 3, "id": "south_africa", "name": "South Africa", "act": 1, "date": "November 1896", "line": "Cape Government Line", "ground": "dirt", "weather": {"fair": 5, "sandstorm": 2}, "ordinance": {"id": "customs", "name": "Port Customs Duty", "summary": "Each port takes its share.", "ticketTaxPct": 12, "crowdPct": 100}, "likes": ["oddity"], "ribbons": ["shipshape", "good_press", "paying"], "palette": {"primary": "#9A4A22", "secondary": "#2F4A38", "accent": "#C8902D", "paper": "#E6D5B8", "glow": "#FFB347"}},
+    {"order": 4, "id": "egypt", "name": "Egypt", "act": 2, "date": "February 1897", "line": "Egyptian State Railway", "ground": "dirt", "weather": {"heat": 4, "sandstorm": 3}, "ordinance": {"id": "khedive", "name": "Khedival Licence", "summary": "A sealed licence, dearly bought.", "ticketTaxPct": 13, "crowdPct": 108}, "likes": ["aerial"], "ribbons": ["clean_run", "ovation", "beat_parade"], "palette": {"primary": "#1F5C66", "secondary": "#8C5A1F", "accent": "#D4AF5A", "paper": "#EADFC0", "glow": "#FFB347"}},
+    {"order": 5, "id": "india", "name": "India", "act": 2, "date": "August 1897", "line": "Great Indian Peninsula", "ground": "mud", "weather": {"rains": 3, "heat": 4}, "ordinance": {"id": "cantonment", "name": "Cantonment Rules", "summary": "The garrison sets the hours.", "ticketTaxPct": 10, "crowdPct": 105}, "likes": ["animal", "aerial"], "ribbons": ["packed", "favourite", "blue_profit"], "palette": {"primary": "#A8323E", "secondary": "#5B2A5E", "accent": "#D98A2A", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 6, "id": "japan", "name": "Japan", "act": 2, "date": "April 1898", "line": "Tokaido Line", "ground": "cobble", "weather": {"fair": 6, "rains": 2}, "ordinance": {"id": "police_box", "name": "Police Box Permit", "summary": "Order is kept, politely and strictly.", "ticketTaxPct": 8, "crowdPct": 102}, "likes": ["aerial", "oddity"], "ribbons": ["spotless", "ovation", "good_press"], "palette": {"primary": "#9E2B25", "secondary": "#23395B", "accent": "#B8914A", "paper": "#EDE8DA", "glow": "#FFB347"}}
   ]
 }

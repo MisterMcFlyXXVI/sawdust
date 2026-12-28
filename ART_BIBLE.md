@@ -187,3 +187,19 @@ upload: `rail`, the last row of the wheels (anything below is cut off), and
 end in couplers at both sides so neighbours meet. Re-measure after replacing a
 file with a differently framed one. Deck, lamp and window positions and the sway
 of each car are in `src/data/train.json`.
+
+## Regional ground and rail maps
+
+Optional, no code change needed. Ground tiles go in `public/assets/textures/`:
+`ground_dirt_tile`, `ground_mud_tile`, `ground_snow_tile`, `ground_cobble_tile`.
+Add a country (`ground_cobble_tile_france`) or a stop id
+(`ground_dirt_tile_egypt`) for a variant; the most particular one wins. Tiles
+are square, seen from above, with no magenta. Without one the ground is painted
+in code (mud borrows the dirt tile, darkened).
+
+Rail maps go in `public/assets/banners/` as `map_rail_america`, `map_rail_france`,
+`map_rail_germany`, `map_rail_russia`, `map_rail_italy`, `map_rail_world_tour`:
+a tall parchment with no lettering, since towns and track are drawn over it.
+Stops, ordinances, tastes and ribbons are in `src/data/campaigns/`; ribbon rules
+in `src/data/ribbons.json` and `src/engine/tour.ts`; trophies in
+`src/data/trophies.json`.

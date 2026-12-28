@@ -4,14 +4,16 @@ import { assetManifest } from '../data';
 import type { StructureType } from '../data/types';
 import { covers, LOT, TILE_HEIGHT, toGrid, toWorld, typeOf } from '../engine/grid';
 import type { GameStore } from '../engine/store';
-import { conditionOf } from '../engine/modifiers';
+import { conditionOf, skyOf } from '../engine/modifiers';
+import { campaignOf, groundOf, paletteOf, seasonOf, stopOf, trophiesWon } from '../engine/tour';
+import { trophyArt } from './trophyArt';
 import type { GridPoint, Walker } from '../engine/types';
 import type { SkeletalRig } from '../rigs/SkeletalRig';
 import { loadImage, loadIndex, loadRig, type LoadedSprite } from './assetLoader';
 import * as fallback from './fallbackArt';
 import { RigInspector } from './RigInspector';
 import { TrainScene } from './TrainScene';
-import { lightingAt, withFire } from './lighting';
+import { lightingAt, mixColor, withFire } from './lighting';
 import { Emitter } from './particles';
 import { Precipitation } from './precipitation';
 import { perf, Quality } from './quality';
@@ -81,6 +83,11 @@ export class DioramaScene {
   private readonly precipitation: Precipitation;
   private readonly quality = new Quality();
   private frame = 0;
+  /** What lies under the lot, and which town it was chosen for. */
+  private readonly soil = new Container();
+  private soilKey = '';
+  private hills = '';
+  private readonly trophyRow = new Map<string, Container>();
   /** The costume the Ringmaster on the lot is wearing. */
   private wearing = '';
 
@@ -121,8 +128,8 @@ export class DioramaScene {
     ].map((stops) => new Sprite(textures.verticalGradient(stops as [number, string][])));
     this.sky.addChild(...this.skies);
     this.drawGrid();
-    this.drawBackdrop();
-    this.groundCamera.addChild(this.stars, this.treeline, this.isoGrid, this.markers);
+    this.drawStars();
+    this.groundCamera.addChild(this.stars, this.treeline, this.soil, this.isoGrid, this.markers);
     this.ground.addChild(this.sky, this.groundCamera);
 
     // Layer 2: world
@@ -188,20 +195,11 @@ export class DioramaScene {
       if (loaded) this.art.set(key, loaded);
     }));
 
-    const tile = this.art.get('ground')?.frames[0];
-    if (tile) {
-      const dirt = new TilingSprite({ texture: tile, width: textures.GROUND.width, height: textures.GROUND.height });
-      dirt.position.set(textures.GROUND.x, textures.GROUND.y);
-      dirt.tileScale.set(0.7);
-      const ruts = new Sprite(textures.dirtGround(false));
-      ruts.position.copyFrom(dirt.position);
-      this.groundCamera.addChildAt(dirt, this.groundCamera.getChildIndex(this.isoGrid));
-      this.groundCamera.addChildAt(ruts, this.groundCamera.getChildIndex(this.isoGrid));
-    } else {
-      const dirt = new Sprite(textures.dirtGround());
-      dirt.position.set(textures.GROUND.x, textures.GROUND.y);
-      this.groundCamera.addChildAt(dirt, this.groundCamera.getChildIndex(this.isoGrid));
-    }
+    // Ground tiles and their regional variants are whatever has been uploaded.
+    await Promise.all(Object.keys(index.images).filter((key) => key.startsWith('ground_')).map(async (key) => {
+      const loaded = await loadImage(index, key);
+      if (loaded) this.art.set(key, loaded);
+    }));
 
     const paper = this.art.get('paper_grain')?.frames[0];
     if (paper) {
@@ -566,15 +564,79 @@ export class DioramaScene {
     this.isoGrid.stroke({ width: 1.5, color: PALETTE.cream, alpha: 0.5 });
   }
 
-  private drawBackdrop(): void {
+  private drawStars(): void {
     const random = textures.seeded(1919);
-    this.treeline.moveTo(textures.GROUND.x, HORIZON + 2).lineTo(textures.GROUND.x, HORIZON - 20);
+    for (let i = 0; i < 160; i++) {
+      this.stars.circle(random() * 1600 - 800, HORIZON - 60 - random() * 620, 0.7 + random() * 1.1).fill(PALETTE.arc);
+    }
+  }
+
+  private drawHills(colour: string): void {
+    if (colour === this.hills) return;
+    this.hills = colour;
+    const random = textures.seeded(1919);
+    this.treeline.clear().moveTo(textures.GROUND.x, HORIZON + 2).lineTo(textures.GROUND.x, HORIZON - 20);
     for (let x = textures.GROUND.x; x < -textures.GROUND.x; x += 36) {
       this.treeline.quadraticCurveTo(x + 18, HORIZON - 30 - random() * 42, x + 36, HORIZON - 14 - random() * 18);
     }
-    this.treeline.lineTo(-textures.GROUND.x, HORIZON + 2).closePath().fill(PALETTE.teal).stroke({ width: 2, color: PALETTE.prussian });
-    for (let i = 0; i < 160; i++) {
-      this.stars.circle(random() * 1600 - 800, HORIZON - 60 - random() * 620, 0.7 + random() * 1.1).fill(PALETTE.arc);
+    this.treeline.lineTo(-textures.GROUND.x, HORIZON + 2).closePath().fill(colour).stroke({ width: 2, color: PALETTE.prussian });
+  }
+
+  /**
+   * Lays the ground for this town and sky: a tile for the stop, then the country,
+   * then the general one, and a painted stand-in where none is uploaded.
+   */
+  private laySoil(): void {
+    const state = this.game.state;
+    const kind = groundOf(state, skyOf(state));
+    const autumn = state.mode === 'winter_quarters' && seasonOf(state) === 'Autumn';
+    const accent = Number.parseInt(paletteOf(state).accent.slice(1), 16);
+    this.drawHills(paletteOf(state).secondary);
+    const find = (of: string) => [`ground_${of}_tile_${stopOf(state).id}`, `ground_${of}_tile_${campaignOf(state).id}`, `ground_${of}_tile`].find((k) => this.art.has(k));
+    // Mud can borrow the dirt tile, darkened and puddled.
+    const own = find(kind);
+    const borrowed = !own && kind === 'mud' ? find('dirt') : undefined;
+    const tileKey = own ?? borrowed;
+    const key = `${kind}:${tileKey}:${accent}:${autumn}`;
+    if (key === this.soilKey) return;
+    this.soilKey = key;
+    for (const child of this.soil.removeChildren()) child.destroy({ texture: child.label === 'painted', textureSource: child.label === 'painted' });
+
+    const lay = (texture: Texture, painted = true) => {
+      const sprite = new Sprite(texture);
+      sprite.position.set(textures.GROUND.x, textures.GROUND.y);
+      if (painted) sprite.label = 'painted';
+      this.soil.addChild(sprite);
+    };
+    const tile = tileKey ? this.art.get(tileKey)?.frames[0] : undefined;
+    if (tile) {
+      const spread = new TilingSprite({ texture: tile, width: textures.GROUND.width, height: textures.GROUND.height });
+      spread.position.set(textures.GROUND.x, textures.GROUND.y);
+      spread.tileScale.set(0.7);
+      if (borrowed) spread.tint = 0xa88a6c;
+      this.soil.addChild(spread);
+      if (kind === 'dirt' || kind === 'mud') lay(textures.dirtGround(false));
+    } else if (kind === 'snow') lay(textures.snowGround());
+    else if (kind === 'cobble') lay(textures.cobbleGround());
+    else {
+      lay(textures.dirtGround());
+      if (kind === 'mud') (this.soil.children[0] as Sprite).tint = 0xa88a6c;
+    }
+    if (kind === 'mud') lay(textures.puddles());
+    // A breath of the country's colour, light enough to keep people readable.
+    this.soil.tint = mixColor(0xffffff, autumn ? 0xd8893a : accent, autumn ? 0.3 : kind === 'snow' ? 0 : 0.1);
+  }
+
+  /** Trophies stand along the back of the lot, only at Winter Quarters. */
+  private syncTrophies(): void {
+    const state = this.game.state;
+    const won = state.mode === 'winter_quarters' ? trophiesWon(state).map((t) => t.id) : [];
+    for (const [id, node] of this.trophyRow) node.visible = won.includes(id);
+    for (const id of won) {
+      if (this.trophyRow.has(id)) continue;
+      const node = trophyArt(id);
+      this.trophyRow.set(id, node);
+      this.actors.addChild(node);
     }
   }
 
@@ -633,6 +695,8 @@ export class DioramaScene {
     this.syncBuildings();
     this.syncPeople(t);
     this.drawMarkers(t);
+    this.laySoil();
+    this.syncTrophies();
     this.unload(t);
 
     const state = this.game.state;
@@ -643,7 +707,8 @@ export class DioramaScene {
     const flicker = 0.5 + 0.3 * Math.sin(t * 13) + 0.2 * Math.sin(t * 29 + 2);
     const light = withFire(lightingAt(this.shownTime), fire, flicker);
 
-    this.groundCamera.tint = light.tint;
+    // Snow throws back a colder light than earth, at any hour.
+    this.groundCamera.tint = this.soilKey.startsWith('snow') ? mixColor(light.tint, 0xc8d8f0, 0.6) : light.tint;
     this.worldCamera.tint = light.tint;
     this.sky.tint = fire > 0 ? light.tint : 0xfbf1dc;
     const [day, dusk, night] = light.sky;

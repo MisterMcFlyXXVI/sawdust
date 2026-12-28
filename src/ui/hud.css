@@ -628,3 +628,151 @@ fieldset legend,
     display: none;
   }
 }
+
+/* The rail map: a tall parchment inside the card; the boarding buttons stay in reach. */
+.story .card-page.rail-map {
+  max-width: 440px;
+}
+
+.rail-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.rail-map .center {
+  text-align: center;
+}
+
+.rail-map .parchment {
+  fill: var(--newsprint);
+}
+
+.rail-map .river {
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 7;
+  opacity: 0.18;
+}
+
+.rail-map .bed {
+  stroke: var(--walnut);
+  stroke-width: 5;
+}
+
+.rail-map .tie {
+  stroke: var(--newsprint);
+  stroke-width: 3;
+  stroke-dasharray: 5 4;
+}
+
+.rail-map .tie.ahead {
+  stroke: var(--gold);
+}
+
+.rail-map text {
+  font: 700 9.5px var(--body);
+  text-anchor: middle;
+  fill: var(--ink);
+}
+
+.rail-map text.act {
+  font: 400 11px var(--display);
+  fill: var(--vermilion);
+}
+
+.rail-map text {
+  paint-order: stroke;
+  stroke: var(--newsprint);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.rail-map .town {
+  cursor: pointer;
+  outline: none;
+}
+
+.rail-map .hit {
+  fill: transparent;
+}
+
+.rail-map .dot {
+  fill: var(--cream);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.rail-map .done .dot {
+  fill: var(--teal);
+}
+
+.rail-map .next .dot {
+  fill: var(--gold);
+}
+
+.rail-map .here .dot {
+  fill: var(--vermilion);
+}
+
+.rail-map .picked,
+.rail-map .town:focus-visible .dot {
+  fill: none;
+  stroke: var(--vermilion);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+
+.rail-map .tick {
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 2.5;
+}
+
+.rail-map .ribbon {
+  fill: var(--cream);
+  stroke: var(--prussian);
+  stroke-width: 1;
+}
+
+.rail-map .ribbon.won {
+  fill: var(--prussian);
+}
+
+.actions.sticky {
+  position: sticky;
+  bottom: -18px;
+  margin: 10px -16px -18px;
+  padding: 10px 16px 18px;
+  background: var(--cream);
+}
+
+.drawer .actions.sticky {
+  bottom: -14px;
+  margin: 8px -14px -14px;
+  padding: 8px 14px 14px;
+}
+
+.actions.sticky button {
+  min-height: 44px;
+}
+
+/* A torn ticket: perforations down the left edge. */
+.stub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 8px 18px;
+  background: radial-gradient(circle at 7px 5px, var(--cream) 3px, transparent 3.5px) 0 0 / 100% 10px repeat-y, var(--newsprint);
+  box-shadow: inset 0 0 0 1px var(--walnut);
+}
+
+.stub.worst b {
+  color: var(--vermilion);
+}
+
+.locked {
+  opacity: 0.6;
+}

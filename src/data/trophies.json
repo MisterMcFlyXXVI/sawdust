@@ -1,0 +1,8 @@
+[
+  {"id":"ribbon_board","name":"Ribbon Board","perk":"Every new town starts with 3 more buzz.","ribbons":1},
+  {"id":"rigging_loft","name":"Rigging Loft","perk":"Riggers and canvas crew mend 15% faster.","stops":3},
+  {"id":"paste_shed","name":"Paste Shed","perk":"Pasting over rivals and treating editors cost a quarter less.","ribbons":6},
+  {"id":"gilded_wagon","name":"Gilded Parade Wagon","perk":"Tickets earn 5% more.","stops":6},
+  {"id":"elephant_gate","name":"Elephant Gate","perk":"Thunderous applause earns 1 more reputation.","ribbons":12},
+  {"id":"golden_spike","name":"The Golden Spike","perk":"Wages are 10% lighter.","tour":"america"}
+]

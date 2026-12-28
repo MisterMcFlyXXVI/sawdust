@@ -19,7 +19,6 @@
     "rail_car": { "sources": ["sprites/rail_car", "sprites/baked/rail_car"], "max": 768 },
     "concert_tent": { "sources": ["sprites/concert_tent", "sprites/baked/concert_tent"], "max": 768 },
     "menagerie": { "sources": ["sprites/menagerie", "sprites/baked/menagerie"], "max": 768 },
-    "ground": { "sources": ["textures/ground_dirt_tile", "textures/ground_dirt"], "tile": 512, "mirror": true },
     "paper_grain": { "sources": ["textures/paper_grain"], "tile": 512 }
   },
   "rigs": ["ringmaster", "sweeper", "rigger", "canvas_crew", "bouncer"]

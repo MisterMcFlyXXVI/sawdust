@@ -48,6 +48,44 @@ export interface Identity {
   livery: string;
 }
 
+export interface Headline {
+  text: string;
+  town: string;
+  day: number;
+  /** Positive is praise, negative is scandal. */
+  score: number;
+}
+
+/** What has happened since the show unloaded here; ribbons are judged on it. */
+export interface Visit {
+  cash: number;
+  thunder: number;
+  favourite: number;
+  /** Best house so far, as a share of capacity. */
+  house: number;
+  fines: number;
+  brawls: number;
+  late: number;
+  headline: Headline | null;
+}
+
+/** Everything that outlasts a town, a campaign switch or a rebrand. */
+export interface Career {
+  /** "campaign:stop" for each town played. */
+  played: string[];
+  /** "campaign:stop:ribbon" for each Blue Ribbon won. */
+  ribbons: string[];
+  toursDone: string[];
+  endless: boolean;
+  /** Where each other campaign's train was left. */
+  positions: Record<string, number | undefined>;
+  visit: Visit;
+  best: Headline | null;
+  worst: Headline | null;
+  /** Seconds lived at Winter Quarters; turns the seasons. */
+  seasonClock: number;
+}
+
 export interface GameState {
   elapsed: number;
   speed: 0 | 1 | 2;
@@ -84,7 +122,8 @@ export interface GameState {
   /** Where the show stands now; empty on the home lot. */
   town: string;
   /** Towns played, newest first. */
-  history: { day: number; town: string; weather: string; shows: number }[];
+  history: { day: number; town: string; weather: string; shows: number; date?: string; ribbons?: string[]; headline?: string }[];
+  career: Career;
   /** What the show wagon pours: a drink id from modifiers.json. */
   drink: string;
   /** Sandbox switch that makes every day a Sunday. */

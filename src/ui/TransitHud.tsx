@@ -2,6 +2,7 @@ import { consist } from '../engine/consist';
 import { cue } from '../engine/cues';
 import { notices, weatherOf } from '../engine/modifiers';
 import { canChoose, eventOf, optionCost } from '../engine/transit';
+import { ribbonName, stopOf, trophiesWon } from '../engine/tour';
 import type { RouteOption } from '../data/types';
 import { PerfReadout } from './PerfReadout';
 import { money, useGame } from './useGame';
@@ -45,10 +46,20 @@ export function TransitHud() {
               <b>{n.label}:</b> {n.detail}
             </p>
           ))}
+          <p>
+            {stopOf(state).date}, {stopOf(state).line}.
+          </p>
+          {journey.awards.length > 0 && (
+            <p className="stub">
+              <b>Blue Ribbons won at {journey.from}</b>
+              <span>{journey.awards.map(ribbonName).join(', ')}.</span>
+              <span>Trophies standing at Winter Quarters: {trophiesWon(state).length}.</span>
+            </p>
+          )}
           {journey.log.map((line) => (
             <p key={line}>{line}</p>
           ))}
-          <div className="actions">
+          <div className="actions sticky">
             <button type="button" className="primary" onClick={() => game.openGates()}>
               Open the Gates
             </button>

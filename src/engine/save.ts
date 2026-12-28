@@ -4,11 +4,12 @@ import { fits } from './grid';
 import { cleanName } from './names';
 import { HISTORY_LENGTH } from './transit';
 import { crewMember, DEFAULT_IDENTITY, newGame } from './state';
-import type { GameState, Identity, Placed } from './types';
+import { newCareer } from './tour';
+import type { Career, GameState, Headline, Identity, Placed, Visit } from './types';
 
 const KEY = 'sawdust.save';
 /** Raise this when the saved shape changes, and teach deserialize the old one. */
-const VERSION = 2;
+const VERSION = 3;
 
 export interface Lighting {
   /** 0 = day, 0.5 = dusk, 1 = night */
@@ -18,7 +19,7 @@ export interface Lighting {
 
 interface SaveFile {
   version: number;
-  game: Pick<GameState, 'mode' | 'campaignId' | 'stopIndex' | 'showName' | 'rebrands' | 'tier' | 'cash' | 'reputation' | 'buzz' | 'rigging' | 'canvas' | 'weatherId' | 'structures' | 'nextId' | 'identity' | 'day' | 'noAnimals' | 'rival' | 'infamy' | 'drink' | 'forceSunday' | 'saturation' | 'townShows' | 'town' | 'history'> & {
+  game: Pick<GameState, 'mode' | 'campaignId' | 'stopIndex' | 'showName' | 'rebrands' | 'tier' | 'cash' | 'reputation' | 'buzz' | 'rigging' | 'canvas' | 'weatherId' | 'structures' | 'nextId' | 'identity' | 'day' | 'noAnimals' | 'rival' | 'infamy' | 'drink' | 'forceSunday' | 'saturation' | 'townShows' | 'town' | 'history' | 'career'> & {
     actId: string;
     crew: { role: string; zone: { col: number; row: number; radius: number } }[];
   };
@@ -33,12 +34,12 @@ function check(condition: unknown): asserts condition {
 const number = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
 
 export function serialize(state: GameState, lighting: Lighting): string {
-  const { mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId, identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows, town, history } = state;
+  const { mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId, identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows, town, history, career } = state;
   const file: SaveFile = {
     version: VERSION,
     game: {
       mode, campaignId, stopIndex, showName, rebrands, tier, cash, reputation, buzz, rigging, canvas, weatherId, structures, nextId,
-      identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows, town, history,
+      identity, day, noAnimals, rival, infamy, drink, forceSunday, saturation, townShows, town, history, career,
       actId: state.show.actId,
       crew: state.crew.map(({ role, zone }) => ({ role, zone })),
     },
@@ -60,19 +61,49 @@ function identityFrom(saved: Partial<Identity> | undefined): Identity {
   };
 }
 
+const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 80) : undefined);
+const keys = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((k): k is string => typeof k === 'string' && k.length < 80))].slice(0, 600) : []);
+const headlineFrom = (h: Partial<Headline> | null | undefined): Headline | null =>
+  h && typeof h.text === 'string' && typeof h.town === 'string' && number(h.day, 0, 1e9) && number(h.score, -1e6, 1e6) ? (h as Headline) : null;
+
+/** Career progress is mended piece by piece, so one bad entry never costs the ribbons. */
+function careerFrom(saved: Partial<Career> | undefined, cash: number): Career {
+  const fresh = newCareer(cash);
+  if (!saved || typeof saved !== 'object') return fresh;
+  const v = (saved.visit ?? {}) as Partial<Visit>;
+  const count = (n: unknown, max = 1e6) => (number(n, 0, max) ? (n as number) : 0);
+  return {
+    played: keys(saved.played),
+    ribbons: keys(saved.ribbons),
+    toursDone: keys(saved.toursDone),
+    endless: saved.endless === true,
+    positions: Object.fromEntries(campaigns.map((c) => [c.id, saved.positions?.[c.id]]).filter(([id, i]) => number(i, 0, campaigns.find((c) => c.id === id)!.stops.length - 1) && Number.isInteger(i))),
+    visit: {
+      cash: number(v.cash, 0, 1e9) ? v.cash! : cash,
+      thunder: count(v.thunder), favourite: count(v.favourite), house: count(v.house, 1),
+      fines: count(v.fines), brawls: count(v.brawls), late: count(v.late),
+      headline: headlineFrom(v.headline),
+    },
+    best: headlineFrom(saved.best),
+    worst: headlineFrom(saved.worst),
+    seasonClock: count(saved.seasonClock, 1e9),
+  };
+}
+
 /** A damaged ledger entry is dropped, never the whole save. */
 function historyFrom(saved: unknown): GameState['history'] {
   if (!Array.isArray(saved)) return [];
   return (saved as Partial<GameState['history'][number]>[])
     .filter((h) => number(h?.day, 0, 1e9) && typeof h.town === 'string' && typeof h.weather === 'string' && number(h.shows, 0, 100))
+    .map((h) => ({ ...h, date: text(h.date), headline: text(h.headline), ribbons: keys(h.ribbons) }))
     .slice(0, HISTORY_LENGTH) as GameState['history'];
 }
 
 /** Throws on anything corrupt, from another version, or no longer valid. */
 export function deserialize(text: string): { state: GameState; lighting: Lighting } {
   const file = JSON.parse(text) as SaveFile;
-  // Version 1 had no town rules or identity; those take their defaults below.
-  check(file?.version === 1 || file?.version === VERSION);
+  // Version 1 had no town rules or identity, and 2 no career; those take their defaults below.
+  check(file?.version === 1 || file?.version === 2 || file?.version === VERSION);
   const g = file.game;
   check(modes.some((m) => m.id === g.mode));
   const campaign = campaigns.find((c) => c.id === g.campaignId);
@@ -96,8 +127,12 @@ export function deserialize(text: string): { state: GameState; lighting: Lightin
   });
   check(new Set(crew.map((c) => c.role)).size === crew.length);
 
+  // Older towns were only names; stand the show at the matching stop if there is one.
+  const named = file.version < VERSION ? campaign.stops.findIndex((t) => t.name === g.town) : -1;
+  const stopIndex = named >= 0 ? named : g.stopIndex;
+
   const state = newGame({
-    mode: g.mode, campaignId: g.campaignId, stopIndex: g.stopIndex, showName: cleanName(g.showName), rebrands: g.rebrands,
+    mode: g.mode, campaignId: g.campaignId, stopIndex, showName: cleanName(g.showName), rebrands: g.rebrands,
     tier: g.tier, cash: g.cash, reputation: g.reputation, buzz: g.buzz, rigging: g.rigging, canvas: g.canvas,
     weatherId: g.weatherId, structures: placed, crew,
     nextId: Math.max(g.nextId, ...placed.map((p) => p.id + 1)),
@@ -113,6 +148,7 @@ export function deserialize(text: string): { state: GameState; lighting: Lightin
     townShows: number(g.townShows, 0, 100) ? Math.floor(g.townShows) : 0,
     town: typeof g.town === 'string' ? g.town.slice(0, 40) : '',
     history: historyFrom(g.history),
+    career: careerFrom(g.career, g.cash),
     news: 'Welcome back. The wagons are where you left them.',
   });
   if (acts.some((a) => a.id === g.actId)) state.show.actId = g.actId;
@@ -125,7 +161,12 @@ export function load(): { state: GameState; lighting: Lighting; fresh: boolean }
   let text: string | null = null;
   try {
     text = localStorage.getItem(KEY);
-    if (text) return { ...deserialize(text), fresh: false };
+    if (text) {
+      const read = deserialize(text);
+      // Keep a copy of a save from before the career existed.
+      if ((JSON.parse(text) as { version: number }).version < VERSION) localStorage.setItem(`${KEY}.v2`, text);
+      return { ...read, fresh: false };
+    }
   } catch (error) {
     console.warn('Starting a new game:', error);
     try {

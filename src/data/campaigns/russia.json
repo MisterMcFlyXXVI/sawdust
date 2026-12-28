@@ -1,17 +1,46 @@
 {
   "id": "russia",
   "title": "Russia",
-  "years": [1871,1919],
-  "palette": {"primary":"#8C1F28","secondary":"#23402F","accent":"#C8952D","paper":"#EAE4D8","glow":"#FFB347"},
-  "rules": {"blueLaws": true, "noAnimalsChance": 0.15, "rivalChance": 0.15},
+  "years": [
+    1871,
+    1919
+  ],
+  "palette": {
+    "primary": "#8C1F28",
+    "secondary": "#23402F",
+    "accent": "#C8952D",
+    "paper": "#EAE4D8",
+    "glow": "#FFB347"
+  },
+  "rules": {
+    "blueLaws": true,
+    "noAnimalsChance": 0.15,
+    "rivalChance": 0.15
+  },
+  "assetKeys": {
+    "bigTop": "big_top",
+    "wagon": "wagon",
+    "booth": "booth_ticket",
+    "banner": "midway_banner"
+  },
+  "acts": [
+    "The Thaw",
+    "The Long Winter"
+  ],
   "ordinances": [
-    {"id":"gendarme_permit","name":"Gendarme Permit","summary":"Officials take a share and limit the crowd.","ticketTaxPct":8,"crowdPct":95}
+    {"id": "gendarme_permit", "name": "Gendarme Permit", "summary": "Officials take a share and limit the crowd.", "ticketTaxPct": 8, "crowdPct": 95}
   ],
   "weather": [
-    {"id":"clear_cold","name":"Clear and Cold","weight":5,"crowdPct":90,"wearPct":110,"condition":"frost"},
-    {"id":"snow","name":"Heavy Snow","weight":3,"crowdPct":65,"wearPct":160,"condition":"snow"},
-    {"id":"fair_week","name":"Fair Week","weight":2,"crowdPct":135,"wearPct":100,"condition":"fair"}
+    {"id": "clear_cold", "name": "Clear and Cold", "weight": 5, "crowdPct": 90, "wearPct": 110, "condition": "frost"},
+    {"id": "snow", "name": "Heavy Snow", "weight": 3, "crowdPct": 65, "wearPct": 160, "condition": "snow"},
+    {"id": "fair_week", "name": "Fair Week", "weight": 2, "crowdPct": 135, "wearPct": 100, "condition": "fair"}
   ],
-  "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
-  "stops": []
+  "stops": [
+    {"order": 1, "id": "berezovka", "name": "Berezovka", "act": 1, "date": "April 1893", "line": "Nikolaev Railway", "ground": "mud", "weather": {"fair_week": 4, "clear_cold": 3}, "ordinance": {"id": "gendarme_permit", "name": "Gendarme Permit", "summary": "Officials take a share and limit the crowd.", "ticketTaxPct": 8, "crowdPct": 95}, "likes": ["patter"], "ribbons": ["clean_run", "paying", "favourite"], "palette": {"primary": "#8C1F28", "secondary": "#23402F", "accent": "#C8952D", "paper": "#EAE4D8", "glow": "#FFB347"}},
+    {"order": 2, "id": "zarechye", "name": "Zarechye", "act": 1, "date": "May 1893", "line": "Riga-Orel Line", "ground": "dirt", "weather": {"fair_week": 4, "clear_cold": 4}, "ordinance": {"id": "gendarme_permit", "name": "Gendarme Permit", "summary": "Officials take a share and limit the crowd.", "ticketTaxPct": 8, "crowdPct": 95}, "likes": ["animal"], "ribbons": ["spotless", "ovation", "good_press"], "palette": {"primary": "#8C1F28", "secondary": "#23402F", "accent": "#C8952D", "paper": "#EAE4D8", "glow": "#FFB347"}},
+    {"order": 3, "id": "sosnovsk", "name": "Sosnovsk", "act": 1, "date": "August 1893", "line": "Moscow-Kursk", "ground": "dirt", "weather": {"clear_cold": 5, "fair_week": 3}, "ordinance": {"id": "fast_days", "name": "Fast Days", "summary": "The church frowns on noise.", "ticketTaxPct": 5, "crowdPct": 92}, "likes": ["oddity"], "ribbons": ["blue_profit", "shipshape", "paying"], "palette": {"primary": "#8C1F28", "secondary": "#23402F", "accent": "#C8952D", "paper": "#EAE4D8", "glow": "#FFB347"}},
+    {"order": 4, "id": "krasny_yar", "name": "Krasny Yar", "act": 2, "date": "November 1893", "line": "Volga Branch", "ground": "snow", "weather": {"snow": 4, "clear_cold": 4}, "ordinance": {"id": "gendarme_permit", "name": "Gendarme Permit", "summary": "Officials take a share and limit the crowd.", "ticketTaxPct": 8, "crowdPct": 95}, "likes": ["loud"], "ribbons": ["packed", "clean_run", "ovation"], "palette": {"primary": "#8C1F28", "secondary": "#23402F", "accent": "#C8952D", "paper": "#EAE4D8", "glow": "#FFB347"}},
+    {"order": 5, "id": "olkhovka", "name": "Olkhovka", "act": 2, "date": "December 1893", "line": "Samara-Zlatoust", "ground": "snow", "weather": {"snow": 5, "clear_cold": 3}, "ordinance": {"id": "sledge_toll", "name": "Sledge Road Toll", "summary": "The ice road has a toll keeper.", "ticketTaxPct": 10, "crowdPct": 100}, "likes": ["aerial"], "ribbons": ["shipshape", "favourite", "paying"], "palette": {"primary": "#8C1F28", "secondary": "#23402F", "accent": "#C8952D", "paper": "#EAE4D8", "glow": "#FFB347"}},
+    {"order": 6, "id": "sloboda", "name": "Novaya Sloboda", "act": 2, "date": "January 1894", "line": "Trans-Siberian Spur", "ground": "snow", "weather": {"snow": 3, "fair_week": 3}, "ordinance": {"id": "governor", "name": "Governor's Audience", "summary": "A command house, and a heavy share.", "ticketTaxPct": 12, "crowdPct": 125}, "likes": ["animal", "aerial"], "ribbons": ["packed", "beat_parade", "ovation"], "palette": {"primary": "#8C1F28", "secondary": "#23402F", "accent": "#C8952D", "paper": "#EAE4D8", "glow": "#FFB347"}}
+  ]
 }

@@ -156,3 +156,55 @@ export function dirtGround(painted = true): Texture {
     }
   });
 }
+
+function onGround(draw: (ctx: CanvasRenderingContext2D, random: () => number, spot: () => [number, number]) => void, seed: number): Texture {
+  const random = seeded(seed);
+  return paint(GROUND.width, GROUND.height, (ctx) => {
+    ctx.translate(-GROUND.x, -GROUND.y);
+    draw(ctx, random, () => [GROUND.x + random() * GROUND.width, GROUND.y + random() * GROUND.height]);
+  });
+}
+
+const blot = (ctx: CanvasRenderingContext2D, [x, y]: [number, number], rx: number, ry: number, colour: string) => {
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+};
+
+/** Standing water over churned earth. */
+export const puddles = () =>
+  onGround((ctx, random, spot) => {
+    for (let i = 0; i < 260; i++) {
+      const at = spot();
+      const r = 14 + random() * 46;
+      blot(ctx, at, r, r * 0.34, rgba(PALETTE.ink, 0.28));
+      blot(ctx, [at[0] - r * 0.15, at[1] - r * 0.04], r * 0.55, r * 0.14, rgba('#7FA6A4', 0.4));
+    }
+  }, 1883);
+
+/**
+ * Trodden snow: a cold blue-white, so it still reads as snow under the warm dusk
+ * light, and a shade under paper white so lamps, people and flakes show on it.
+ */
+export const snowGround = () =>
+  onGround((ctx, random, spot) => {
+    ctx.fillStyle = '#AFC9DE';
+    ctx.fillRect(GROUND.x, GROUND.y, GROUND.width, GROUND.height);
+    for (let i = 0; i < 1500; i++) blot(ctx, spot(), 8 + random() * 40, 3 + random() * 13, random() > 0.5 ? rgba('#DCEBF2', 0.5) : rgba('#2C4560', 0.14));
+    for (let i = 0; i < 2600; i++) blot(ctx, spot(), 2 + random() * 3, 1 + random() * 1.5, rgba(PALETTE.walnut, 0.32));
+  }, 1888);
+
+/** Rounded setts in offset courses, mortar between. */
+export const cobbleGround = () =>
+  onGround((ctx, random) => {
+    ctx.fillStyle = '#4E4337';
+    ctx.fillRect(GROUND.x, GROUND.y, GROUND.width, GROUND.height);
+    for (let row = 0, y = GROUND.y; y < GROUND.y + GROUND.height; row++, y += 17) {
+      for (let x = GROUND.x + (row % 2) * 15; x < GROUND.x + GROUND.width; x += 30) {
+        const tone = ['#8D8274', '#7F7466', '#968A78', '#85745F'][Math.floor(random() * 4)]!;
+        blot(ctx, [x + random() * 3, y + random() * 2], 13 + random() * 2, 7, tone);
+        blot(ctx, [x - 3, y - 2], 6, 2, rgba(PALETTE.newsprint, 0.2));
+      }
+    }
+  }, 1878);

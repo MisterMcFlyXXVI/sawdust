@@ -1,18 +1,57 @@
 {
   "id": "america",
   "title": "America",
-  "years": [1871,1919],
-  "palette": {"primary":"#9E2B25","secondary":"#1F5C66","accent":"#D49A2A","paper":"#F0E4CC","glow":"#FFB347"},
-  "rules": {"blueLaws": true, "noAnimalsChance": 0.12, "rivalChance": 0.35},
+  "years": [
+    1871,
+    1919
+  ],
+  "palette": {
+    "primary": "#9E2B25",
+    "secondary": "#1F5C66",
+    "accent": "#D49A2A",
+    "paper": "#F0E4CC",
+    "glow": "#FFB347"
+  },
+  "rules": {
+    "blueLaws": true,
+    "noAnimalsChance": 0.12,
+    "rivalChance": 0.35
+  },
+  "assetKeys": {
+    "bigTop": "big_top",
+    "wagon": "wagon",
+    "booth": "booth_ticket",
+    "banner": "midway_banner"
+  },
+  "acts": [
+    "Dirt & Sawdust",
+    "Railroad Expansion",
+    "Bill-Posting Wars",
+    "The Grand Finale"
+  ],
   "ordinances": [
-    {"id":"town_license","name":"Town License Fee","summary":"The sheriff takes a cut of each ticket.","ticketTaxPct":5,"crowdPct":100}
+    {"id": "town_license", "name": "Town License Fee", "summary": "The sheriff takes a cut of each ticket.", "ticketTaxPct": 5, "crowdPct": 100}
   ],
   "weather": [
-    {"id":"fair","name":"Fair","weight":6,"crowdPct":100,"wearPct":100,"condition":"fair"},
-    {"id":"mud","name":"Spring Mud","weight":2,"crowdPct":75,"wearPct":120,"condition":"mud"},
-    {"id":"blow","name":"Prairie Blow","weight":1,"crowdPct":80,"wearPct":180,"condition":"sand"},
-    {"id":"blizzard","name":"Plains Blizzard","weight":1,"crowdPct":60,"wearPct":170,"condition":"snow"}
+    {"id": "fair", "name": "Fair", "weight": 6, "crowdPct": 100, "wearPct": 100, "condition": "fair"},
+    {"id": "mud", "name": "Spring Mud", "weight": 2, "crowdPct": 75, "wearPct": 120, "condition": "mud"},
+    {"id": "blow", "name": "Prairie Blow", "weight": 1, "crowdPct": 80, "wearPct": 180, "condition": "sand"},
+    {"id": "blizzard", "name": "Plains Blizzard", "weight": 1, "crowdPct": 60, "wearPct": 170, "condition": "snow"}
   ],
-  "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
-  "stops": []
+  "stops": [
+    {"order": 1, "id": "millbrook", "name": "Millbrook Crossing", "act": 1, "date": "May 1884", "line": "B&O Spur", "ground": "dirt", "weather": {"fair": 7, "mud": 2}, "ordinance": {"id": "town_license", "name": "Town License Fee", "summary": "The sheriff takes a cut of each ticket.", "ticketTaxPct": 5, "crowdPct": 100}, "likes": ["patter"], "ribbons": ["clean_run", "paying", "favourite"], "next": ["cedar_falls", "dry_fork"], "palette": {"primary": "#9E2B25", "secondary": "#1F5C66", "accent": "#D49A2A", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 2, "id": "cedar_falls", "name": "Cedar Falls", "act": 1, "date": "June 1884", "line": "Erie Branch", "ground": "mud", "weather": {"fair": 4, "mud": 4}, "ordinance": {"id": "well_water", "name": "Well Water Levy", "summary": "The town pump is not free to showmen.", "ticketTaxPct": 4, "crowdPct": 100}, "likes": ["animal"], "ribbons": ["spotless", "good_press", "ovation"], "next": ["prosperity"], "palette": {"primary": "#8C3B2E", "secondary": "#2F5D50", "accent": "#C9962F", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 3, "id": "dry_fork", "name": "Dry Fork", "act": 1, "date": "June 1884", "line": "Kansas Pacific", "ground": "dirt", "weather": {"fair": 5, "blow": 3}, "ordinance": {"id": "saloon_hours", "name": "Saloon Keepers' Complaint", "summary": "Barkeeps grumble and some stay away.", "ticketTaxPct": 2, "crowdPct": 95}, "likes": ["loud"], "ribbons": ["packed", "shipshape", "paying"], "next": ["prosperity"], "palette": {"primary": "#A04A22", "secondary": "#4A3222", "accent": "#D49A2A", "paper": "#EBDDBE", "glow": "#FFB347"}},
+    {"order": 4, "id": "prosperity", "name": "Prosperity", "act": 1, "date": "July 1884", "line": "Rock Island Line", "ground": "dirt", "weather": {"fair": 6, "mud": 1}, "ordinance": {"id": "town_license", "name": "Town License Fee", "summary": "The sheriff takes a cut of each ticket.", "ticketTaxPct": 5, "crowdPct": 100}, "likes": ["patter", "animal"], "ribbons": ["ovation", "blue_profit", "beat_parade"], "next": ["harmony_junction", "sweetwater"], "palette": {"primary": "#9E2B25", "secondary": "#1F5C66", "accent": "#D49A2A", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 5, "id": "harmony_junction", "name": "Harmony Junction", "act": 2, "date": "April 1885", "line": "Illinois Central", "ground": "cobble", "weather": {"fair": 6, "mud": 2}, "ordinance": {"id": "depot_fee", "name": "Depot Siding Fee", "summary": "The railroad charges for the siding.", "ticketTaxPct": 7, "crowdPct": 105}, "likes": ["aerial", "loud"], "ribbons": ["packed", "paying", "clean_run"], "next": ["ashford"], "palette": {"primary": "#9E2B25", "secondary": "#23395B", "accent": "#D49A2A", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 6, "id": "sweetwater", "name": "Sweetwater", "act": 2, "date": "April 1885", "line": "Santa Fe Cutoff", "ground": "dirt", "weather": {"fair": 4, "blow": 3}, "ordinance": {"id": "temperance", "name": "Temperance Pledge", "summary": "The ladies' league watches the gate.", "ticketTaxPct": 0, "crowdPct": 88}, "likes": ["oddity"], "ribbons": ["good_press", "favourite", "blue_profit"], "next": ["ashford"], "palette": {"primary": "#7D4A1E", "secondary": "#1F5C66", "accent": "#C8902D", "paper": "#EFE2C4", "glow": "#FFB347"}},
+    {"order": 7, "id": "ashford", "name": "Ashford Crossing", "act": 2, "date": "September 1885", "line": "Burlington Route", "ground": "mud", "weather": {"mud": 4, "fair": 4}, "ordinance": {"id": "town_license", "name": "Town License Fee", "summary": "The sheriff takes a cut of each ticket.", "ticketTaxPct": 5, "crowdPct": 100}, "likes": ["aerial"], "ribbons": ["shipshape", "ovation", "spotless"], "next": ["lantern_city", "coalport"], "palette": {"primary": "#9E2B25", "secondary": "#1F5C66", "accent": "#D49A2A", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 8, "id": "lantern_city", "name": "Lantern City", "act": 3, "date": "May 1886", "line": "Pennsylvania Line", "ground": "cobble", "weather": {"fair": 7, "mud": 1}, "ordinance": {"id": "bill_tax", "name": "Bill-Posting Tax", "summary": "Every sheet on a wall is counted.", "ticketTaxPct": 9, "crowdPct": 110}, "likes": ["aerial", "oddity"], "ribbons": ["beat_parade", "packed", "good_press"], "next": ["capitol"], "palette": {"primary": "#6E1F2C", "secondary": "#1F5C66", "accent": "#D4A62A", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 9, "id": "coalport", "name": "Coalport", "act": 3, "date": "May 1886", "line": "Reading Road", "ground": "mud", "weather": {"mud": 5, "fair": 3}, "ordinance": {"id": "mine_scrip", "name": "Company Scrip", "summary": "Half the town pays in company tokens.", "ticketTaxPct": 12, "crowdPct": 108}, "likes": ["loud", "patter"], "ribbons": ["beat_parade", "paying", "clean_run"], "next": ["capitol"], "palette": {"primary": "#3F3A36", "secondary": "#8C3B2E", "accent": "#B8914A", "paper": "#E3D8C0", "glow": "#FFB347"}},
+    {"order": 10, "id": "capitol", "name": "Capitol Heights", "act": 3, "date": "October 1886", "line": "New York Central", "ground": "cobble", "weather": {"fair": 6, "mud": 2}, "ordinance": {"id": "aldermen", "name": "Aldermen's Permit", "summary": "The council wants its share and its seats.", "ticketTaxPct": 10, "crowdPct": 100}, "likes": ["animal", "aerial"], "ribbons": ["beat_parade", "blue_profit", "ovation"], "next": ["lakeshore", "high_plains"], "palette": {"primary": "#23395B", "secondary": "#9E2B25", "accent": "#B8914A", "paper": "#EDE8DA", "glow": "#FFB347"}},
+    {"order": 11, "id": "lakeshore", "name": "Lakeshore", "act": 4, "date": "January 1889", "line": "Lake Shore & Michigan", "ground": "snow", "weather": {"fair": 4, "blizzard": 3}, "ordinance": {"id": "harbor_dues", "name": "Harbor Dues", "summary": "The harbormaster collects at the gate.", "ticketTaxPct": 8, "crowdPct": 100}, "likes": ["oddity", "aerial"], "ribbons": ["shipshape", "favourite", "paying"], "next": ["riverbend"], "palette": {"primary": "#1F5C66", "secondary": "#23395B", "accent": "#C9A75A", "paper": "#E8E4D8", "glow": "#FFB347"}},
+    {"order": 12, "id": "high_plains", "name": "High Plains", "act": 4, "date": "June 1889", "line": "Union Pacific", "ground": "dirt", "weather": {"fair": 5, "blow": 3}, "ordinance": {"id": "town_license", "name": "Town License Fee", "summary": "The sheriff takes a cut of each ticket.", "ticketTaxPct": 5, "crowdPct": 100}, "likes": ["loud", "animal"], "ribbons": ["packed", "spotless", "clean_run"], "next": ["riverbend"], "palette": {"primary": "#A04A22", "secondary": "#2F4A38", "accent": "#D49A2A", "paper": "#EBDDBE", "glow": "#FFB347"}},
+    {"order": 13, "id": "riverbend", "name": "Riverbend", "act": 4, "date": "August 1889", "line": "Missouri Pacific", "ground": "mud", "weather": {"fair": 4, "mud": 3}, "ordinance": {"id": "levee_fee", "name": "Levee Board Fee", "summary": "The levee board rents the bank.", "ticketTaxPct": 8, "crowdPct": 105}, "likes": ["animal", "loud"], "ribbons": ["ovation", "good_press", "shipshape"], "next": ["magnificence"], "palette": {"primary": "#9E2B25", "secondary": "#1F5C66", "accent": "#D49A2A", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 14, "id": "magnificence", "name": "Magnificence", "act": 4, "date": "July 1890", "line": "Grand Trunk Terminal", "ground": "cobble", "weather": {"fair": 8, "mud": 1}, "ordinance": {"id": "grand_license", "name": "Grand Exhibition License", "summary": "The finest town in the country charges like it.", "ticketTaxPct": 10, "crowdPct": 120}, "likes": ["aerial", "loud"], "ribbons": ["packed", "ovation", "beat_parade"], "next": [], "palette": {"primary": "#9E2B25", "secondary": "#1F5C66", "accent": "#D4AF5A", "paper": "#F0E4CC", "glow": "#FFB347"}}
+  ]
 }

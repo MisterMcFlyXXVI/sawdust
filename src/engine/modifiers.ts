@@ -1,5 +1,7 @@
 /** Every campaign and town rule in one place. Pure: reads the game, changes nothing. */
-import { campaigns, modifierData, tiers } from '../data';
+import { modifierData, tiers } from '../data';
+import { campaignOf, has, newVisit, ordinancesOf, seasonOf, stopOf } from './tour';
+export { campaignOf };
 import type { Act, Condition, Weather } from '../data/types';
 import { typeOf } from './grid';
 import type { GameState } from './types';
@@ -17,14 +19,15 @@ const BREW_PER_MINUTE = 0.6;
 const free = (s: GameState) => s.mode === 'sandbox';
 export const earlyTier = (s: GameState) => s.tier <= 2;
 
-export const campaignOf = (s: GameState) => campaigns.find((c) => c.id === s.campaignId) ?? campaigns[0]!;
-
 export const weatherOf = (s: GameState): Weather => {
   const list = campaignOf(s).weather;
   return list.find((w) => w.id === s.weatherId) ?? list[0]!;
 };
 
-export const conditionOf = (s: GameState): Condition => modifierData.conditions[weatherOf(s).condition] ?? modifierData.conditions.fair!;
+const SEASON_CONDITION = { Spring: 'mud', Summer: 'fair', Autumn: 'fair', Winter: 'snow' } as const;
+/** Winter Quarters follows the season; a town follows its weather. */
+export const skyOf = (s: GameState): string => (s.mode === 'winter_quarters' ? SEASON_CONDITION[seasonOf(s)] : weatherOf(s).condition);
+export const conditionOf = (s: GameState): Condition => modifierData.conditions[skyOf(s)] ?? modifierData.conditions.fair!;
 
 export const isSunday = (s: GameState) => s.forceSunday || s.day % 7 === 6;
 /** Blue laws bite on Sundays, where the country has them. */
@@ -38,7 +41,7 @@ export const actDraw = (s: GameState, act: Act) => (s.noAnimals && (tagged(act, 
 
 /** Multiplier on how many folks come. */
 export function crowdFactor(s: GameState): number {
-  const ordinances = campaignOf(s).ordinances.reduce((n, o) => (n * o.crowdPct) / 100, 1);
+  const ordinances = ordinancesOf(s).reduce((n, o) => (n * o.crowdPct) / 100, 1);
   const rival = s.rival ? (earlyTier(s) ? 0.85 : 0.75) : 1;
   const press = 1 - s.infamy / (earlyTier(s) ? 400 : 250);
   const wornOut = free(s) ? 1 : 1 - Math.max(0, s.saturation - 60) / 100;
@@ -52,6 +55,9 @@ export const revenueStreams = (s: GameState) =>
 /** Officials charge what an outfit looks able to pay: its tier and its stalls. */
 export const feeFor = (s: GameState, base: number) =>
   Math.round(base * (FEE_SCALE[s.tier - 1] ?? 1) * (1 + 0.1 * Math.max(0, revenueStreams(s) - 1)));
+
+/** Pasting and treating, less the Paste Shed's saving. */
+export const townFee = (s: GameState, base: number) => Math.round(feeFor(s, base) * (has(s, 'paste_shed') ? 0.75 : 1));
 
 /** A Sunday fine, never more than the till can bear. */
 export function fineFor(s: GameState): number {
@@ -94,6 +100,11 @@ export function notices(s: GameState): Notice[] {
   const weather = weatherOf(s);
   const condition = conditionOf(s);
   const list: Notice[] = [];
+  if (s.mode === 'winter_quarters') {
+    const season = seasonOf(s);
+    const detail = { Spring: 'mud underfoot and slow rigging.', Summer: 'long easy days for mending.', Autumn: 'the paint dries slow and the leaves come down.', Winter: 'snow on the lot and slow mending.' }[season];
+    return [{ id: 'weather', label: season, detail }];
+  }
   if (weather.condition !== 'fair') {
     const effects = [
       condition.move < 1 && 'slow going',
@@ -117,23 +128,26 @@ export function notices(s: GameState): Notice[] {
 export const playedOut = (s: GameState) =>
   s.mode === 'campaigns' && s.townShows >= TOWN_SHOWS[0] && (s.townShows >= TOWN_SHOWS[1] || townPressure(s) >= 100);
 
-function rollWeather(s: GameState): void {
-  const campaign = campaignOf(s);
-  let roll = Math.random() * campaign.weather.reduce((n, w) => n + w.weight, 0);
-  s.weatherId = (campaign.weather.find((w) => (roll -= w.weight) <= 0) ?? campaign.weather[0]!).id;
+export function rollWeather(s: GameState): void {
+  const own = stopOf(s).weather;
+  const list = campaignOf(s).weather.filter((w) => own[w.id]);
+  let roll = Math.random() * list.reduce((n, w) => n + own[w.id]!, 0);
+  s.weatherId = (list.find((w) => (roll -= own[w.id]!) <= 0) ?? list[0]!).id;
 }
 
 /** New ground: a fresh crowd, new rules and its own weather. */
 export function newTown(s: GameState): void {
   s.saturation = 0;
   s.townShows = 0;
+  s.career.visit = newVisit(s.cash);
   // Sandbox keeps whatever the switches say.
   if (free(s)) return;
   const campaign = campaignOf(s);
   rollWeather(s);
   s.infamy = Math.round(s.infamy / 2);
   s.noAnimals = Math.random() < campaign.rules.noAnimalsChance;
-  s.rival = Math.random() < campaign.rules.rivalChance;
+  // A town that offers the parade ribbon always has a parade to beat.
+  s.rival = stopOf(s).ribbons.includes('beat_parade') || Math.random() < campaign.rules.rivalChance;
 }
 
 /**

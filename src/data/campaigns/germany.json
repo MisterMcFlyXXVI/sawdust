@@ -1,17 +1,46 @@
 {
   "id": "germany",
   "title": "Germany",
-  "years": [1871,1919],
-  "palette": {"primary":"#6E1F2C","secondary":"#1B2F4E","accent":"#5C6066","paper":"#E3D4AE","glow":"#FFB347"},
-  "rules": {"blueLaws": true, "noAnimalsChance": 0.2, "rivalChance": 0.2},
+  "years": [
+    1871,
+    1919
+  ],
+  "palette": {
+    "primary": "#6E1F2C",
+    "secondary": "#1B2F4E",
+    "accent": "#5C6066",
+    "paper": "#E3D4AE",
+    "glow": "#FFB347"
+  },
+  "rules": {
+    "blueLaws": true,
+    "noAnimalsChance": 0.2,
+    "rivalChance": 0.2
+  },
+  "assetKeys": {
+    "bigTop": "big_top",
+    "wagon": "wagon",
+    "booth": "booth_ticket",
+    "banner": "midway_banner"
+  },
+  "acts": [
+    "River Towns",
+    "The Iron Road"
+  ],
   "ordinances": [
-    {"id":"fire_code","name":"Canvas Fire Inspection","summary":"Inspectors limit the crowd.","ticketTaxPct":0,"crowdPct":90}
+    {"id": "fire_code", "name": "Canvas Fire Inspection", "summary": "Inspectors limit the crowd.", "ticketTaxPct": 0, "crowdPct": 90}
   ],
   "weather": [
-    {"id":"fair","name":"Fair","weight":5,"crowdPct":100,"wearPct":100,"condition":"fair"},
-    {"id":"fog","name":"River Fog","weight":2,"crowdPct":85,"wearPct":100,"condition":"fog"},
-    {"id":"frost","name":"Early Frost","weight":2,"crowdPct":75,"wearPct":140,"condition":"frost"}
+    {"id": "fair", "name": "Fair", "weight": 5, "crowdPct": 100, "wearPct": 100, "condition": "fair"},
+    {"id": "fog", "name": "River Fog", "weight": 2, "crowdPct": 85, "wearPct": 100, "condition": "fog"},
+    {"id": "frost", "name": "Early Frost", "weight": 2, "crowdPct": 75, "wearPct": 140, "condition": "frost"}
   ],
-  "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
-  "stops": []
+  "stops": [
+    {"order": 1, "id": "eichenfeld", "name": "Eichenfeld", "act": 1, "date": "April 1881", "line": "Bavarian State Line", "ground": "dirt", "weather": {"fair": 5, "fog": 3}, "ordinance": {"id": "fire_code", "name": "Canvas Fire Inspection", "summary": "Inspectors limit the crowd.", "ticketTaxPct": 0, "crowdPct": 90}, "likes": ["patter"], "ribbons": ["clean_run", "paying", "favourite"], "palette": {"primary": "#6E1F2C", "secondary": "#1B2F4E", "accent": "#5C6066", "paper": "#E3D4AE", "glow": "#FFB347"}},
+    {"order": 2, "id": "lindenau", "name": "Lindenau", "act": 1, "date": "May 1881", "line": "Saxon State Line", "ground": "cobble", "weather": {"fair": 5, "fog": 2}, "ordinance": {"id": "sunday_rest", "name": "Sunday Rest Order", "summary": "The pastor keeps an eye on the band.", "ticketTaxPct": 5, "crowdPct": 96}, "likes": ["animal"], "ribbons": ["blue_profit", "good_press", "spotless"], "palette": {"primary": "#6E1F2C", "secondary": "#1B2F4E", "accent": "#5C6066", "paper": "#E3D4AE", "glow": "#FFB347"}},
+    {"order": 3, "id": "rothbach", "name": "Rothbach", "act": 1, "date": "June 1881", "line": "Palatinate Railway", "ground": "mud", "weather": {"fog": 4, "fair": 3}, "ordinance": {"id": "fire_code", "name": "Canvas Fire Inspection", "summary": "Inspectors limit the crowd.", "ticketTaxPct": 0, "crowdPct": 90}, "likes": ["oddity"], "ribbons": ["shipshape", "ovation", "paying"], "palette": {"primary": "#6E1F2C", "secondary": "#1B2F4E", "accent": "#5C6066", "paper": "#E3D4AE", "glow": "#FFB347"}},
+    {"order": 4, "id": "kaltenberg", "name": "Kaltenberg", "act": 2, "date": "October 1881", "line": "Black Forest Line", "ground": "snow", "weather": {"frost": 5, "fair": 2}, "ordinance": {"id": "forestry", "name": "Forestry Permit", "summary": "Stakes may not touch the roots.", "ticketTaxPct": 6, "crowdPct": 95}, "likes": ["aerial"], "ribbons": ["packed", "clean_run", "favourite"], "palette": {"primary": "#6E1F2C", "secondary": "#1B2F4E", "accent": "#5C6066", "paper": "#E3D4AE", "glow": "#FFB347"}},
+    {"order": 5, "id": "weidenbruck", "name": "Weidenbruck", "act": 2, "date": "November 1881", "line": "Cologne-Minden", "ground": "cobble", "weather": {"fog": 4, "frost": 2}, "ordinance": {"id": "guild", "name": "Guild Objection", "summary": "The local guild wants paying off.", "ticketTaxPct": 10, "crowdPct": 100}, "likes": ["loud"], "ribbons": ["beat_parade", "paying", "ovation"], "palette": {"primary": "#6E1F2C", "secondary": "#1B2F4E", "accent": "#5C6066", "paper": "#E3D4AE", "glow": "#FFB347"}},
+    {"order": 6, "id": "grunhof", "name": "Grunhof", "act": 2, "date": "December 1881", "line": "Royal Eastern Line", "ground": "snow", "weather": {"frost": 4, "fair": 3}, "ordinance": {"id": "fire_code", "name": "Canvas Fire Inspection", "summary": "Inspectors limit the crowd.", "ticketTaxPct": 0, "crowdPct": 90}, "likes": ["aerial", "animal"], "ribbons": ["packed", "beat_parade", "good_press"], "palette": {"primary": "#6E1F2C", "secondary": "#1B2F4E", "accent": "#5C6066", "paper": "#E3D4AE", "glow": "#FFB347"}}
+  ]
 }

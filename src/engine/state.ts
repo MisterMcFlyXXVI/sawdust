@@ -1,5 +1,6 @@
 import { acts, roustabouts } from '../data';
 import { GATE } from './grid';
+import { newCareer } from './tour';
 import type { Crew, GameState, Identity } from './types';
 
 const POSTS: Record<string, [number, number, number]> = {
@@ -58,6 +59,7 @@ export function newGame(overrides: Partial<GameState> = {}): GameState {
     townShows: 0,
     town: '',
     history: [],
+    career: newCareer(overrides.cash ?? 150),
     drink: 'hot',
     forceSunday: false,
     spawnTimer: 1,

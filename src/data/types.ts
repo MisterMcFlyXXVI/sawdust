@@ -24,6 +24,43 @@ export interface Weather {
   condition: string;
 }
 
+export interface Stop {
+  order: number;
+  id: string;
+  name: string;
+  /** 1-based index into the campaign's acts. */
+  act: number;
+  date: string;
+  line: string;
+  ground: 'dirt' | 'mud' | 'snow' | 'cobble';
+  /** Weather ids of the campaign and how often each comes here. */
+  weather: Record<string, number | undefined>;
+  ordinance: Ordinance;
+  /** Act tags this town likes; "patter" is the pitchman's art. */
+  likes: string[];
+  /** Three Blue Ribbon ids from ribbons.json. */
+  ribbons: string[];
+  /** Branches onward; absent means the next in order, empty means the finale. */
+  next?: string[];
+  palette: Palette;
+}
+
+export interface Ribbon {
+  id: string;
+  name: string;
+  goal: string;
+}
+
+export interface Trophy {
+  id: string;
+  name: string;
+  perk: string;
+  /** Exactly one of these is what earns it. */
+  ribbons?: number;
+  stops?: number;
+  tour?: string;
+}
+
 export interface Campaign {
   id: string;
   title: string;
@@ -34,7 +71,8 @@ export interface Campaign {
   ordinances: Ordinance[];
   weather: Weather[];
   assetKeys: Record<string, string>;
-  stops: { order: number; id: string; name: string; palette: Palette }[];
+  acts: string[];
+  stops: Stop[];
 }
 
 export interface Tier {
@@ -155,7 +193,6 @@ export interface Route {
   seconds: number;
   /** Where along the line (0-1) the train stops for a choice. */
   stopovers: number[];
-  towns: Record<string, string[] | undefined>;
   events: { id: string; title: string; text: string; options: RouteOption[] }[];
 }
 

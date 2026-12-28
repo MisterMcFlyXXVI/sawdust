@@ -1,5 +1,5 @@
 [
-  {"id": "tonic_pitch", "name": "Patent Tonic Pitch", "tier": 1, "tags": []},
+  {"id": "tonic_pitch", "name": "Patent Tonic Pitch", "tier": 1, "tags": ["patter"]},
   {"id": "trick_pony", "name": "Trick Pony", "tier": 2, "tags": ["animal"]},
   {"id": "ballyhoo_jugglers", "name": "Ballyhoo Jugglers", "tier": 3, "tags": ["loud"]},
   {"id": "sword_swallower", "name": "Sword Swallower", "tier": 4, "tags": ["oddity"]},

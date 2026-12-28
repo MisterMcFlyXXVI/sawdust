@@ -1,0 +1,12 @@
+[
+  {"id":"clean_run","name":"Zero Mishaps","goal":"Two shows or more with no late start, brawl or fine."},
+  {"id":"beat_parade","name":"Beat the Rival Parade","goal":"A rival is billed here. Win two thunderous houses."},
+  {"id":"blue_profit","name":"Profit Under Blue Laws","goal":"Two shows or more, no fine, and leave with more cash than you brought."},
+  {"id":"ovation","name":"Four Curtain Calls","goal":"Win four thunderous houses."},
+  {"id":"packed","name":"Straw House","goal":"Fill the big top to four fifths of the house or better."},
+  {"id":"favourite","name":"Hometown Favourite","goal":"Twice give a ready performance of the kind of act this town likes."},
+  {"id":"good_press","name":"Kind Words","goal":"Two shows or more and leave with press heat of 10 or less."},
+  {"id":"paying","name":"Paying Town","goal":"Leave a good deal richer than you came."},
+  {"id":"shipshape","name":"Shipshape","goal":"Two shows or more and leave with readiness of 70 or better."},
+  {"id":"spotless","name":"Clean Lot","goal":"Two shows or more and leave no more than three scraps of litter."}
+]

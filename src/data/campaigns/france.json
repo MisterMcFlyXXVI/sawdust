@@ -1,17 +1,46 @@
 {
   "id": "france",
   "title": "France",
-  "years": [1871,1919],
-  "palette": {"primary":"#B5606A","secondary":"#6B6B2A","accent":"#B08D3C","paper":"#F0E4CC","glow":"#FFB347"},
-  "rules": {"blueLaws": false, "noAnimalsChance": 0.1, "rivalChance": 0.25},
+  "years": [
+    1871,
+    1919
+  ],
+  "palette": {
+    "primary": "#B5606A",
+    "secondary": "#6B6B2A",
+    "accent": "#B08D3C",
+    "paper": "#F0E4CC",
+    "glow": "#FFB347"
+  },
+  "rules": {
+    "blueLaws": false,
+    "noAnimalsChance": 0.1,
+    "rivalChance": 0.25
+  },
+  "assetKeys": {
+    "bigTop": "big_top",
+    "wagon": "wagon",
+    "booth": "booth_ticket",
+    "banner": "midway_banner"
+  },
+  "acts": [
+    "The Provinces",
+    "The Boulevards"
+  ],
   "ordinances": [
-    {"id":"poor_tax","name":"Poor Relief Levy","summary":"A share of the gate goes to charity.","ticketTaxPct":10,"crowdPct":100}
+    {"id": "poor_tax", "name": "Poor Relief Levy", "summary": "A share of the gate goes to charity.", "ticketTaxPct": 10, "crowdPct": 100}
   ],
   "weather": [
-    {"id":"fair","name":"Fair","weight":6,"crowdPct":100,"wearPct":100,"condition":"fair"},
-    {"id":"drizzle","name":"Boulevard Drizzle","weight":3,"crowdPct":85,"wearPct":110,"condition":"mud"},
-    {"id":"gaslit","name":"Balmy Gaslit Evening","weight":2,"crowdPct":120,"wearPct":100,"condition":"balmy"}
+    {"id": "fair", "name": "Fair", "weight": 6, "crowdPct": 100, "wearPct": 100, "condition": "fair"},
+    {"id": "drizzle", "name": "Boulevard Drizzle", "weight": 3, "crowdPct": 85, "wearPct": 110, "condition": "mud"},
+    {"id": "gaslit", "name": "Balmy Gaslit Evening", "weight": 2, "crowdPct": 120, "wearPct": 100, "condition": "balmy"}
   ],
-  "assetKeys": {"bigTop":"big_top","wagon":"wagon","booth":"booth_ticket","banner":"midway_banner"},
-  "stops": []
+  "stops": [
+    {"order": 1, "id": "saint_aubin", "name": "Saint-Aubin", "act": 1, "date": "April 1878", "line": "Chemin de fer de l'Ouest", "ground": "dirt", "weather": {"fair": 5, "drizzle": 3}, "ordinance": {"id": "poor_tax", "name": "Poor Relief Levy", "summary": "A share of the gate goes to charity.", "ticketTaxPct": 10, "crowdPct": 100}, "likes": ["patter"], "ribbons": ["clean_run", "paying", "favourite"], "palette": {"primary": "#B5606A", "secondary": "#6B6B2A", "accent": "#B08D3C", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 2, "id": "clairmont", "name": "Clairmont", "act": 1, "date": "May 1878", "line": "Paris-Orleans", "ground": "cobble", "weather": {"fair": 5, "drizzle": 3}, "ordinance": {"id": "mayor_stamp", "name": "Mayor's Stamp", "summary": "Every bill needs the mayor's stamp.", "ticketTaxPct": 8, "crowdPct": 100}, "likes": ["animal"], "ribbons": ["good_press", "ovation", "spotless"], "palette": {"primary": "#B5606A", "secondary": "#6B6B2A", "accent": "#B08D3C", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 3, "id": "vieux_pont", "name": "Vieux Pont", "act": 1, "date": "June 1878", "line": "Chemin de fer du Midi", "ground": "dirt", "weather": {"fair": 6, "drizzle": 2}, "ordinance": {"id": "poor_tax", "name": "Poor Relief Levy", "summary": "A share of the gate goes to charity.", "ticketTaxPct": 10, "crowdPct": 100}, "likes": ["loud"], "ribbons": ["packed", "shipshape", "paying"], "palette": {"primary": "#B5606A", "secondary": "#6B6B2A", "accent": "#B08D3C", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 4, "id": "la_roche", "name": "La Roche Blanche", "act": 2, "date": "August 1878", "line": "PLM Line", "ground": "cobble", "weather": {"gaslit": 3, "fair": 4}, "ordinance": {"id": "wine_fair", "name": "Wine Fair Custom", "summary": "Fair-week crowds, with a vintners' share.", "ticketTaxPct": 9, "crowdPct": 112}, "likes": ["aerial"], "ribbons": ["ovation", "favourite", "blue_profit"], "palette": {"primary": "#B5606A", "secondary": "#6B6B2A", "accent": "#B08D3C", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 5, "id": "montferrand", "name": "Montferrand", "act": 2, "date": "September 1878", "line": "Chemin de fer du Nord", "ground": "cobble", "weather": {"drizzle": 4, "fair": 3}, "ordinance": {"id": "poor_tax", "name": "Poor Relief Levy", "summary": "A share of the gate goes to charity.", "ticketTaxPct": 10, "crowdPct": 100}, "likes": ["oddity"], "ribbons": ["beat_parade", "clean_run", "paying"], "palette": {"primary": "#B5606A", "secondary": "#6B6B2A", "accent": "#B08D3C", "paper": "#F0E4CC", "glow": "#FFB347"}},
+    {"order": 6, "id": "belleville", "name": "Belleville", "act": 2, "date": "October 1878", "line": "Petite Ceinture", "ground": "cobble", "weather": {"gaslit": 5, "drizzle": 2}, "ordinance": {"id": "prefect", "name": "Prefect's Licence", "summary": "The prefect limits standing room.", "ticketTaxPct": 12, "crowdPct": 115}, "likes": ["aerial", "patter"], "ribbons": ["packed", "ovation", "good_press"], "palette": {"primary": "#B5606A", "secondary": "#6B6B2A", "accent": "#B08D3C", "paper": "#F0E4CC", "glow": "#FFB347"}}
+  ]
 }

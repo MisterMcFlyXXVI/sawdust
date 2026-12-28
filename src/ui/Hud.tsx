@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { campaigns, identityOptions } from '../data';
+import { identityOptions } from '../data';
 import { typeOf } from '../engine/grid';
 import { playedOut } from '../engine/modifiers';
+import { paletteOf } from '../engine/tour';
+import { RailMap } from './RailMap';
 import { BuildDrawer } from './drawers/BuildDrawer';
 import { CrewDrawer } from './drawers/CrewDrawer';
 import { LedgerDrawer } from './drawers/LedgerDrawer';
@@ -33,10 +35,9 @@ export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
   const [dragging, setDragging] = useState(false);
 
   // Regional palette swap.
-  const campaign = campaigns.find((c) => c.id === state.campaignId) ?? campaigns[0]!;
   // A rebranded show may print in its own colours wherever it goes.
   const livery = identityOptions.liveries.find((l) => l.id === state.identity.livery)?.palette;
-  const palette = livery ?? campaign.stops[state.stopIndex]?.palette ?? campaign.palette;
+  const palette = livery ?? paletteOf(state);
   useEffect(() => {
     const style = document.documentElement.style;
     style.setProperty('--vermilion', palette.primary);
@@ -50,6 +51,7 @@ export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
   if (game.inspect) return <RigCheck />;
   if (game.story) return <Story />;
   if (game.transit) return <TransitHud />;
+  if (game.railMap) return <RailMap />;
 
   return (
     <>
@@ -102,7 +104,7 @@ export function Hud({ time, grid, fire, onTime, onGrid, onFire }: HudProps) {
         {!tab && !game.placement && !game.settingPatrol && playedOut(state) && (
           <div className="placard chip">
             <span>This town is played out.</span>
-            <button type="button" onClick={() => game.strike()}>
+            <button type="button" onClick={() => game.showMap(true)}>
               Strike the Tents
             </button>
           </div>

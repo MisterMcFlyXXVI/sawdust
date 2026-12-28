@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { campaigns, modes, tiers } from '../../data';
 import { campaignOf } from '../../engine/modifiers';
 import { canStrike } from '../../engine/transit';
+import { stopOf } from '../../engine/tour';
 import { useGame } from '../useGame';
 
 export function ShowDrawer() {
   const game = useGame();
   const { state } = game;
   const [resetting, setResetting] = useState(false);
-  const campaign = campaigns.find((c) => c.id === state.campaignId);
 
   return (
     <>
@@ -27,15 +27,14 @@ export function ShowDrawer() {
           </button>
         ))}
       </div>
-      {campaign && campaign.stops.length > 0 && (
-        <div className="chips">
-          {campaign.stops.map((stop, index) => (
-            <button key={stop.id} type="button" aria-pressed={state.stopIndex === index} onClick={() => game.setCampaign(campaign.id, index)}>
-              {stop.order}. {stop.name}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="row">
+        <span>
+          At <b>{stopOf(state).name}</b>. {state.mode === 'winter_quarters' ? 'The train waits for spring.' : canStrike(state) ? 'Pick the next town and load up.' : 'Play one show here before moving on.'}
+        </span>
+        <button type="button" onClick={() => game.showMap(true)}>
+          Rail Map
+        </button>
+      </div>
       {state.mode === 'sandbox' && (
         <label className="row">
           <span>Sandbox tier</span>
@@ -75,14 +74,6 @@ export function ShowDrawer() {
             </button>
           </div>
         </>
-      )}
-      {state.mode !== 'winter_quarters' && (
-        <div className="row">
-          <span>{canStrike(state) ? 'Take the show train to the next town.' : 'Play one show here before moving on.'}</span>
-          <button type="button" disabled={!canStrike(state)} onClick={() => game.strike()}>
-            Board the Train
-          </button>
-        </div>
       )}
       <div className="row">
         <span>The fire, the scandal and a new face. Nothing is lost until you open the new show.</span>

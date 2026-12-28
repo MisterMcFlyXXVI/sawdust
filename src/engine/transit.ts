@@ -4,9 +4,10 @@
  */
 import { routeData } from '../data';
 import type { RouteOption } from '../data/types';
-import { campaignOf, feeFor, newTown, weatherOf } from './modifiers';
+import { feeFor, newTown, weatherOf } from './modifiers';
+import { campaignOf, has, isFinale, nextStops, ribbonKey, ribbonMet, stopKey, stopOf } from './tour';
 import { crewMember } from './state';
-import { DOORS_SECONDS } from './simulationTick';
+import { DOORS_SECONDS, readiness } from './simulationTick';
 import type { GameState } from './types';
 
 export interface Journey {
@@ -15,6 +16,10 @@ export interface Journey {
   progress: number;
   from: string;
   to: string;
+  /** Index of the destination in the campaign. */
+  toIndex: number;
+  /** Ribbons won by leaving the last town, filled on arrival. */
+  awards: string[];
   /** Stopovers still ahead, in order, with the mileage where each happens. */
   ahead: { at: number; id: string }[];
   /** The stopover waiting for an answer; the train stands while it is set. */
@@ -26,24 +31,40 @@ export interface Journey {
 }
 
 export const eventOf = (id: string) => routeData.events.find((e) => e.id === id);
-export const townName = (s: GameState) => s.town || 'the home lot';
+export const townName = (s: GameState) => stopOf(s).name;
 
 /** Sandbox may roll out at any time; a paying town wants at least one show first. */
 export const canStrike = (s: GameState) => s.mode === 'sandbox' || (s.mode === 'campaigns' && s.townShows >= 1);
 
-function destination(s: GameState): string {
-  const { stops, id } = campaignOf(s);
-  if (stops.length) return stops[(s.stopIndex + 1) % stops.length]!.name;
-  const names = routeData.towns[id] ?? routeData.towns.america!;
-  const last = names.indexOf(s.town);
-  return names[(last + 1) % names.length]!;
+/** What "leave a good deal richer" means for an outfit of this size. */
+export const payingGain = (s: GameState) => feeFor(s, 40);
+/** The ribbons on offer here and how each stands right now. */
+export const ribbonsHere = (s: GameState) =>
+  stopOf(s).ribbons.map((id) => ({
+    id,
+    won: s.career.ribbons.includes(ribbonKey(s, id)),
+    met: ribbonMet(s, id, readiness(s), payingGain(s)),
+  }));
+
+/** Judges the town being left. Only a paying tour counts. */
+function leaveTown(s: GameState): string[] {
+  if (s.mode !== 'campaigns' || s.townShows < 1) return [];
+  const c = s.career;
+  const awards = ribbonsHere(s).filter((r) => r.met && !r.won).map((r) => r.id);
+  c.ribbons.push(...awards.map((id) => ribbonKey(s, id)));
+  if (!c.played.includes(stopKey(s))) c.played.push(stopKey(s));
+  if (isFinale(s) && !c.toursDone.includes(s.campaignId)) c.toursDone.push(s.campaignId);
+  return awards;
 }
 
-export function planJourney(s: GameState, random = Math.random): Journey {
+export function planJourney(s: GameState, to?: number, random = Math.random): Journey {
+  // Only a branch of the line may be boarded; Sandbox goes where it likes.
+  const open = nextStops(s);
+  const toIndex = to !== undefined && campaignOf(s).stops[to] && (s.mode === 'sandbox' || open.includes(to)) ? to : open[0]!;
   const pool = routeData.events.map((e) => e.id);
   const ahead = routeData.stopovers.map((at) => ({ at, id: pool.splice(Math.floor(random() * pool.length), 1)[0]! }));
   return {
-    phase: 'rolling', progress: 0, from: townName(s), to: destination(s), ahead, halted: null,
+    phase: 'rolling', progress: 0, from: townName(s), to: campaignOf(s).stops[toIndex]!.name, toIndex, awards: [], ahead, halted: null,
     delta: { cash: 0, buzz: 0, infamy: 0, reputation: 0, rigging: 0, canvas: 0, days: 0 },
     rival: null, log: [],
   };
@@ -90,11 +111,15 @@ export function arrive(s: GameState, j: Journey): void {
   j.phase = 'arrived';
   j.progress = 1;
 
+  const left = { town: townName(s), date: stopOf(s).date, weather: weatherOf(s).name, headline: s.career.visit.headline?.text };
+  j.awards = leaveTown(s);
+  if (shows) s.history = [{ ...left, day: s.day, shows, ribbons: j.awards }, ...s.history].slice(0, HISTORY_LENGTH);
+
   s.day += 1 + j.delta.days;
-  const { stops } = campaignOf(s);
-  if (stops.length) s.stopIndex = (s.stopIndex + 1) % stops.length;
+  s.stopIndex = j.toIndex;
   newTown(s);
   s.town = j.to;
+  if (has(s, 'ribbon_board')) s.buzz = clamp(s.buzz + 3);
 
   s.buzz = clamp(s.buzz + j.delta.buzz);
   s.reputation = clamp(s.reputation + j.delta.reputation);
@@ -105,6 +130,8 @@ export function arrive(s: GameState, j: Journey): void {
     s.infamy = clamp(s.infamy + j.delta.infamy);
     if (j.rival !== null) s.rival = j.rival;
   }
+  // Money won or lost on the line is not the town's doing.
+  s.career.visit.cash = s.cash;
 
   s.guests = [];
   s.litter = [];
@@ -113,6 +140,5 @@ export function arrive(s: GameState, j: Journey): void {
   s.show.phase = 'doors';
   s.show.timer = DOORS_SECONDS;
   s.spawnTimer = 1;
-  s.history = [{ day: s.day, town: j.to, weather: weatherOf(s).name, shows }, ...s.history].slice(0, HISTORY_LENGTH);
   s.news = `Unloaded at ${j.to}. Doors open!`;
 }

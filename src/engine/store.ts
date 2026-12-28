@@ -5,7 +5,8 @@ import { beside, findPath } from './pathfinding';
 import { DOORS_SECONDS, simulationTick, walk } from './simulationTick';
 import { load, store, type Lighting } from './save';
 import { crewMember, newGame } from './state';
-import { feeFor, isSunday } from './modifiers';
+import { isSunday, rollWeather, townFee } from './modifiers';
+import { endlessOpen, newVisit, stopOf } from './tour';
 import { cleanName } from './names';
 import { cue } from './cues';
 import { arrive, canStrike, choose, planJourney, rollJourney, type Journey } from './transit';
@@ -102,6 +103,7 @@ export class GameStore {
       this.selectedRole = null;
       this.settingPatrol = false;
       this.transit = null;
+      this.railMap = false;
     });
     this.save();
   }
@@ -334,20 +336,45 @@ export class GameStore {
     });
   }
 
-  setCampaign(campaignId: string, stopIndex = 0) {
+  /** Each country's train waits where it was left. */
+  setCampaign(campaignId: string) {
+    const campaign = campaigns.find((c) => c.id === campaignId);
+    if (!campaign || campaignId === this.state.campaignId) return;
     this.change(() => {
-      const campaign = campaigns.find((c) => c.id === campaignId);
-      if (!campaign) return;
-      this.state.campaignId = campaignId;
-      this.state.stopIndex = stopIndex;
-      this.state.weatherId = campaign.weather[0]?.id ?? '';
-      this.state.noAnimals = false;
-      this.state.rival = false;
-      this.state.town = '';
-      this.state.saturation = 0;
-      this.state.townShows = 0;
-      this.state.news = `The show crosses to ${campaign.stops[stopIndex]?.name ?? campaign.title}.`;
+      const s = this.state;
+      s.career.positions[s.campaignId] = s.stopIndex;
+      s.campaignId = campaignId;
+      s.stopIndex = s.career.positions[campaignId] ?? 0;
+      const stop = stopOf(s);
+      rollWeather(s);
+      s.noAnimals = false;
+      s.rival = stop.ribbons.includes('beat_parade');
+      s.town = stop.name;
+      s.saturation = 0;
+      s.townShows = 0;
+      s.career.visit = newVisit(s.cash);
+      s.guests = [];
+      s.ruckus = null;
+      s.litter = [];
+      s.show.phase = 'doors';
+      s.show.timer = DOORS_SECONDS;
+      s.news = `The show crosses to ${stop.name}, ${campaign.title}.`;
     });
+  }
+
+  setEndless(on: boolean) {
+    if (endlessOpen(this.state)) this.change(() => (this.state.career.endless = on));
+  }
+
+  /** The rail map is a screen, not a saved thing. */
+  railMap = false;
+
+  showMap(open: boolean) {
+    this.railMap = open;
+    this.placement = null;
+    this.selectedId = null;
+    this.settingPatrol = false;
+    this.emit();
   }
 
   /** Frame-time readout; a debugging aid, so never saved. */
@@ -369,7 +396,7 @@ export class GameStore {
   pasteOver() {
     this.change(() => {
       const s = this.state;
-      if (!s.rival || !this.spend(feeFor(s, PASTE_OVER_FEE))) return;
+      if (!s.rival || !this.spend(townFee(s, PASTE_OVER_FEE))) return;
       s.rival = false;
       s.news = 'Fresh bills go up over theirs.';
       if (s.mode === 'sandbox') return;
@@ -382,7 +409,7 @@ export class GameStore {
   treatEditor() {
     this.change(() => {
       const s = this.state;
-      if (s.infamy <= 0 || !this.spend(feeFor(s, EDITOR_FEE))) return;
+      if (s.infamy <= 0 || !this.spend(townFee(s, EDITOR_FEE))) return;
       s.infamy = Math.max(0, s.infamy - 30);
       s.news = 'The editor finds kinder words, and fewer of them.';
       // Hushing the story hushes the talk too.
@@ -404,10 +431,11 @@ export class GameStore {
   }
 
   // ---------- moving towns ----------
-  strike() {
+  strike(toIndex?: number) {
     if (this.story || this.transit || !canStrike(this.state)) return;
     this.change(() => {
-      this.transit = planJourney(this.state);
+      this.transit = planJourney(this.state, toIndex);
+      this.railMap = false;
       this.placement = null;
       this.selectedId = null;
       this.settingPatrol = false;
@@ -488,6 +516,9 @@ export class GameStore {
         stopIndex: s.stopIndex,
         weatherId: s.weatherId,
         rebrands,
+        // Ribbons and trophies were earned; a new face does not burn them.
+        career: { ...s.career, visit: newVisit(150 + 25 * rebrands) },
+        history: s.history,
         showName: cleanName(showName).slice(0, 40) || 'Phoenix Medicine Show',
         identity: { ...identity, stageName: cleanName(identity.stageName) || 'The Stranger' },
         infamy: 25,

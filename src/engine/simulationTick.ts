@@ -2,7 +2,8 @@
 import { acts, roustabouts, tiers } from '../data';
 import { distance, GATE, isFree, LOT, typeOf } from './grid';
 import { beside, findPath, near } from './pathfinding';
-import { actBanned, actDraw, actRisksFine, campaignOf, conditionOf, crowdFactor, brewPerMinute, earlyTier, fineFor, nextDay, paceOf, stallDemand, weatherOf } from './modifiers';
+import { actBanned, actDraw, actRisksFine, conditionOf, crowdFactor, brewPerMinute, earlyTier, fineFor, nextDay, paceOf, stallDemand, weatherOf } from './modifiers';
+import { has, headline, houseShare, ordinancesOf, stopOf } from './tour';
 import type { Crew, GameState, GridPoint, Guest, Placed, Walker } from './types';
 
 export const DOORS_SECONDS = 30;
@@ -88,7 +89,6 @@ function watch(s: GameState, guest: Guest): void {
 
 function stepGuests(s: GameState, dt: number): void {
   const booth = ofKind(s, 'ticket')[0];
-  const campaign = campaignOf(s);
   const crowd = crowdFactor(s);
   const pace = paceOf(s);
 
@@ -112,8 +112,8 @@ function stepGuests(s: GameState, dt: number): void {
   if (s.serveTimer <= 0 && queue[0]) {
     s.serveTimer = 1.2;
     // A young outfit pays half the ordinance's cut.
-    const tax = campaign.ordinances.reduce((n, o) => n + o.ticketTaxPct, 0) / (earlyTier(s) ? 200 : 100);
-    s.cash += tierOf(s).ticketPrice * (1 - tax);
+    const tax = ordinancesOf(s).reduce((n, o) => n + o.ticketTaxPct, 0) / (earlyTier(s) ? 200 : 100);
+    s.cash += tierOf(s).ticketPrice * (1 - tax) * (has(s, 'gilded_wagon') ? 1.05 : 1);
     enter(s, queue[0]);
   }
 
@@ -150,6 +150,7 @@ function stepShow(s: GameState, dt: number): void {
   if (show.phase === 'doors' && readiness(s) < READY) {
     show.phase = 'late';
     show.timer = 10;
+    s.career.visit.late += 1;
     s.news = 'The act is running late!';
   } else if (show.phase !== 'performing') {
     show.phase = 'performing';
@@ -181,12 +182,21 @@ function playAct(s: GameState): void {
   }
   // Tier parity: a stale act, or one too big for the outfit, falls flat.
   const good = readiness(s) >= READY && act.tier <= s.tier && act.tier >= s.tier - 1;
-  const draw = actDraw(s, act);
+  const favourite = act.tags.some((tag) => stopOf(s).likes.includes(tag));
+  const draw = actDraw(s, act) * (favourite ? 1.25 : 1);
+  const visit = s.career.visit;
+  visit.house = Math.max(visit.house, houseShare(s, audience));
   show.lastApplause = good ? 'thunderous' : 'lukewarm';
-  s.reputation = clamp(s.reputation + (good ? 3 * draw : -2));
+  s.reputation = clamp(s.reputation + (good ? 3 * draw + (has(s, 'elephant_gate') ? 1 : 0) : -2));
   s.buzz = clamp(s.buzz + (good ? 12 * draw : -8));
   if (good) s.cash += audience * 0.25 * draw;
+  // A beloved old act still pleases, even from an outfit that has outgrown it.
+  if (favourite && readiness(s) >= READY && act.tier <= s.tier) visit.favourite += 1;
   s.news = good ? `${act.name}: thunderous applause!` : `${act.name}: lukewarm applause.`;
+  if (good) {
+    visit.thunder += 1;
+    headline(s, `${act.name.toUpperCase()} BRINGS DOWN THE HOUSE`, audience * draw);
+  } else headline(s, `FOLKS YAWN AT THE ${act.name.toUpperCase()}`, -audience / 2);
   if (actRisksFine(s, act) && Math.random() < 0.7) {
     if (s.mode === 'sandbox') {
       s.news = 'Sunday law! The constable would have fined you.';
@@ -194,6 +204,8 @@ function playAct(s: GameState): void {
     }
     const fine = fineFor(s);
     s.cash -= fine;
+    visit.fines += 1;
+    headline(s, 'CONSTABLE HAULS SHOWMAN BEFORE THE BENCH', -30);
     s.infamy = clamp(s.infamy + (earlyTier(s) ? 10 : 20));
     s.news = fine > 0 ? `Sunday law! The constable fines the show $${fine}.` : 'Sunday law! The constable lets you off with a warning.';
   }
@@ -238,7 +250,7 @@ function attend(s: GameState, crew: Crew, dt: number, goal: (p: GridPoint) => bo
 
 function stepCrew(s: GameState, dt: number): void {
   const tent = bigTop(s);
-  const haste = (s.mode === 'winter_quarters' ? 2 : 1) * conditionOf(s).repair;
+  const haste = (s.mode === 'winter_quarters' ? 2 : 1) * conditionOf(s).repair * (has(s, 'rigging_loft') ? 1.15 : 1);
   for (const crew of s.crew) {
     if (crew.role === 'bouncer' && s.ruckus) {
       if (attend(s, crew, dt, near(s.ruckus, 1))) {
@@ -287,6 +299,8 @@ function stepRuckus(s: GameState, dt: number): void {
     s.ruckus.timer -= dt;
     if (s.ruckus.timer <= 0) {
       s.ruckus = null;
+      s.career.visit.brawls += 1;
+      headline(s, 'RIOT AT THE CIRCUS LOT', -40);
       s.reputation = clamp(s.reputation - 6);
       s.buzz = clamp(s.buzz - 5);
       if (s.mode !== 'sandbox') s.infamy = clamp(s.infamy + (earlyTier(s) ? 5 : 10));
@@ -308,7 +322,7 @@ export function simulationTick(s: GameState, dt: number): void {
 
   const wages = s.crew.reduce((n, c) => n + (roustabouts.find((r) => r.id === c.role)?.wagePerMinute ?? 0), 0);
   if (s.mode !== 'sandbox') {
-    s.cash = Math.max(0, s.cash - (wages / 60) * (s.mode === 'winter_quarters' ? 0.5 : 1) * dt - ((oilPerMinute(s) + (s.mode === 'winter_quarters' ? 0 : brewPerMinute(s))) / 60) * dt);
+    s.cash = Math.max(0, s.cash - (wages / 60) * (s.mode === 'winter_quarters' ? 0.5 : 1) * (has(s, 'golden_spike') ? 0.9 : 1) * dt - ((oilPerMinute(s) + (s.mode === 'winter_quarters' ? 0 : brewPerMinute(s))) / 60) * dt);
   }
 
   if (s.mode !== 'winter_quarters') {
@@ -319,5 +333,6 @@ export function simulationTick(s: GameState, dt: number): void {
     s.buzz = clamp(s.buzz + (10 - s.buzz) * 0.004 * dt);
     s.reputation = clamp(s.reputation - Math.max(0, s.litter.length - 6) * 0.02 * dt);
   }
+  else s.career.seasonClock += dt;
   stepCrew(s, dt);
 }

@@ -1,5 +1,7 @@
 import { modifierData, roustabouts, tiers } from '../../data';
-import { brewPerMinute, campaignOf, conditionOf, DAYS, drinkSuits, feeFor, notices, townPressure, weatherOf } from '../../engine/modifiers';
+import { brewPerMinute, conditionOf, DAYS, drinkSuits, notices, townFee, townPressure, weatherOf } from '../../engine/modifiers';
+import { ordinancesOf, seasonOf } from '../../engine/tour';
+import { Scrapbook } from '../Scrapbook';
 import { oilPerMinute, readiness, tierOf } from '../../engine/simulationTick';
 import { canStrike, townName } from '../../engine/transit';
 import { EDITOR_FEE, PASTE_OVER_FEE } from '../../engine/store';
@@ -14,15 +16,15 @@ export function LedgerDrawer() {
 
   const free = state.mode === 'sandbox';
   const inForce = notices(state);
-  const pasteFee = feeFor(state, PASTE_OVER_FEE);
-  const editorFee = feeFor(state, EDITOR_FEE);
+  const pasteFee = townFee(state, PASTE_OVER_FEE);
+  const editorFee = townFee(state, EDITOR_FEE);
   const bare = (state.rebrands ? state.showName : 'Sawdust').replace(/^the(\s+|$)/i, '') || 'Show';
 
   return (
     <>
       <h2 className="gazette">The {bare} Gazette</h2>
       <p>
-        Presented by <b>{state.identity.stageName}</b>. {DAYS[state.day % 7]} at {townName(state)}, {weatherOf(state).name}.
+        Presented by <b>{state.identity.stageName}</b>. {DAYS[state.day % 7]} at {state.mode === 'winter_quarters' ? `Winter Quarters, ${seasonOf(state)}` : `${townName(state)}, ${weatherOf(state).name}`}.
       </p>
       <div className="row">
         <span>
@@ -35,11 +37,11 @@ export function LedgerDrawer() {
       <Meter label="Reputation" value={state.reputation} />
       <Meter label="Buzz" value={state.buzz} />
       <Meter label="Readiness" value={readiness(state)} />
-      {!free && <Meter label="Town worn out" value={Math.min(100, townPressure(state))} />}
+      {state.mode === 'campaigns' && <Meter label="Town worn out" value={Math.min(100, townPressure(state))} />}
       {state.mode !== 'winter_quarters' && (
         <div className="row">
           <span>{canStrike(state) ? 'Load the train and move to the next town.' : 'Play one show here before moving on.'}</span>
-          <button type="button" disabled={!canStrike(state)} onClick={() => game.strike()}>
+          <button type="button" onClick={() => game.showMap(true)}>
             Strike the Tents
           </button>
         </div>
@@ -52,7 +54,7 @@ export function LedgerDrawer() {
           <b>{n.label}:</b> {n.detail}
         </p>
       ))}
-      <p>{campaignOf(state).ordinances.map((o) => `${o.name}: ${o.summary}`).join(' ')}</p>
+      <p>{ordinancesOf(state).map((o) => `${o.name}: ${o.summary}`).join(' ')}</p>
       <div className="row">
         <span>The wagon pours{conditionOf(state).drink && (drinkSuits(state) ? ' (just the thing)' : ' (poor sellers today)')}</span>
         {modifierData.drinks.map((d) => (
@@ -85,18 +87,7 @@ export function LedgerDrawer() {
           </button>
         </div>
       )}
-      {state.history.length > 0 && (
-        <>
-          <p>
-            <b>Towns played</b>
-          </p>
-          {state.history.slice(0, 5).map((h) => (
-            <p key={`${h.day}-${h.town}`}>
-              {h.town}, {DAYS[h.day % 7]}, {h.weather}
-            </p>
-          ))}
-        </>
-      )}
+      <Scrapbook />
     </>
   );
 }

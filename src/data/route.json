@@ -1,14 +1,6 @@
 {
   "seconds": 32,
   "stopovers": [0.34, 0.67],
-  "towns": {
-    "america": ["Cedar Falls", "Prosperity", "Dry Fork", "Harmony Junction", "Sweetwater", "Ashford Crossing", "Millbrook"],
-    "france": ["Saint-Aubin", "Clairmont", "Vieux Pont", "La Roche Blanche", "Montferrand", "Belleville"],
-    "germany": ["Eichenfeld", "Lindenau", "Rothbach", "Kaltenberg", "Weidenbruck", "Grunhof"],
-    "russia": ["Berezovka", "Zarechye", "Sosnovsk", "Krasny Yar", "Olkhovka", "Novaya Sloboda"],
-    "italy": ["San Lorenzo", "Montebello", "Castelverde", "Porto Ombra", "Villanova", "Rocca Alta"],
-    "world_tour": ["Port Said", "Valparaiso", "Bombay", "Yokohama"]
-  },
   "events": [
     {
       "id": "coal",

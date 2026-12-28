@@ -422,7 +422,23 @@ async function character(role) {
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 const index = { images: {}, rigs: {} };
-for (const [key, spec] of Object.entries(manifest.images)) {
+/** Ground tiles (with regional variants) and rail maps need no entry in the manifest. */
+async function extras() {
+  const found = {};
+  for (const name of await readdir(path.join(ROOT, 'textures')).catch(() => [])) {
+    const match = EXTENSIONS.test(name) && /^ground_(dirt|mud|snow|cobble)(?:_tile)?(_[a-z0-9_]+)?$/i.exec(name.replace(EXTENSIONS, ''));
+    if (!match) continue;
+    const base = `textures/${name.replace(EXTENSIONS, '')}`;
+    found[`ground_${match[1]}_tile${match[2] ?? ''}`.toLowerCase()] = { sources: [base], tile: 512, mirror: true };
+  }
+  for (const name of await readdir(path.join(ROOT, 'banners')).catch(() => [])) {
+    const base = name.replace(EXTENSIONS, '');
+    if (EXTENSIONS.test(name) && /^map_rail_[a-z_]+$/i.test(base)) found[base.toLowerCase()] = { sources: [`banners/${base}`], max: 1024 };
+  }
+  return found;
+}
+
+for (const [key, spec] of Object.entries({ ...manifest.images, ...(await extras()) })) {
   let file = null;
   for (const base of spec.sources) file ??= await find(base);
   if (!file) continue;
